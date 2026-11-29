@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -189,6 +189,21 @@ table.bankt .piv{font-size:10px;color:var(--ink3);margin-top:2px}
 .wgt{display:inline-flex;align-items:center;gap:6px}
 .wgt .wb{width:34px;height:5px;border-radius:3px;background:#EDE7DA;overflow:hidden}
 .wgt .wb i{display:block;height:100%;background:var(--gold)}
+
+/* 股息率 · 利差 · 月度定投 */
+.dv-yield{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;padding-top:9px;border-top:1px dashed #E4DCCB;font-size:11px;color:var(--ink3)}
+.dv-yield .yl b{font-size:13px;color:var(--ink);font-weight:750;font-variant-numeric:tabular-nums}
+.ynum{width:42px;padding:1px 4px;border:1px solid #DDD4C2;border-radius:5px;background:#fff;font:inherit;font-size:11px;color:var(--ink);text-align:center}
+.ynum:focus{outline:none;border-color:var(--gold)}
+.dyv{font-weight:750;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pd{font-size:10px;color:var(--ink3);font-weight:400;margin-left:3px;font-variant-numeric:tabular-nums}
+.d2{display:block;font-size:11.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+.pc{color:#B23A2E;font-weight:750}
+.mf{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:12px;padding:10px 14px;border-radius:10px;
+    background:linear-gradient(90deg,#F7F1E2,#FBF7EE);border:1px solid #EBE2CE;font-size:12px;color:var(--ink2)}
+.mf b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mf .tier{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;font-size:10.5px;color:var(--ink3)}
+.mf .tier span{padding:2px 7px;border-radius:20px;background:#fff;border:1px solid #E7DFCD}
 
 /* ---------- grid ---------- */
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
@@ -578,11 +593,12 @@ tbody tr:last-child td{border-bottom:0}
     <section class="card">
       <div class="card-hd">
         <div>
-          <div class="card-t">十大银行 · 温度 · 拐点 · 挂单</div>
-          <div class="card-s">温度口径同 ETF 页 · 挂单买点 = 回踩 60 日均线（60 日线在现价上方就按现价挂，离现价超 10% 只挂到 −10%）· 温度 &gt; 65 时价格照给，仓位归零</div>
+          <div class="card-t">十大银行 · 温度 · 股息率 · 本月操作</div>
+          <div class="card-s">温度口径同 ETF 页 · <b>法则二（月度定投）</b>：每月按「股息率 − 10 年国债」的利差买 0.5 / 0.75 / 1 / 1.5 / 2 份，跌破 60 日线或自 60 日高点回撤 ≥5% 再加 1 份 · 温度 &gt; 65 则暂停定投并按下表减仓 · 挂单价 = 回踩 60 日均线</div>
         </div>
         <div class="card-s" id="bankStamp">—</div>
       </div>
+      <div class="mf" id="mfNow">正在计算本月定投份数…</div>
       <div id="bankBody"><div class="loading">正在拉取 10 家银行的日线…</div></div>
     </section>
   </div>
@@ -1631,6 +1647,59 @@ const BANKS = [
 ];
 const DV = { loaded:false, busy:false, rows:[], banks:[], err:null };
 
+/* ============ 第二套至高法则：月度买入信号 ============
+   股利（近 12 个月每股现金分红，按除权日落在最近 365 天内累加）——
+   2026-11-27 收盘口径，和 PDF 里中行 0.2263 元 / 3.09% 完全对得上。 */
+const DPS = {
+  "601288":0.3792, "601398":0.4614, "601939":0.3887, "600036":2.0160, "601328":0.3247,
+  "601658":0.2183, "601998":0.3960, "601166":1.0660, "601988":0.2263, "000001":0.6090
+};
+/* 10 年期国债收益率：锚会随时间走，页面留了可改入口（存 localStorage） */
+let CN10Y = parseFloat(localStorage.getItem("dsh_cn10y") || "1.60");
+const MANY = lsGet("dsh_many") || {};      // 红利 ETF 手填股息率（%），无分红接口
+
+/* 利差 → 当月份数（PDF 第三节的阶梯，一字未改） */
+function shareTier(S){
+  if(S >= 4) return 2.0;
+  if(S >= 3) return 1.5;
+  if(S >= 2) return 1.0;
+  if(S >= 1) return 0.75;
+  return 0.5;                               // 不停止，保持纪律
+}
+/* 当月定投份数 = 利差档位 +（跌回 60 日线 或 自 60 日高点回撤 ≥5% 时 +1，每月最多一次）
+   注意：定投账户永不停止（PDF 的原则），即使温度过热也照买基础份——
+   过热时减的是「已有持仓」，不是「本月这笔定投」。两条线各管各的。 */
+function monthShares(r){
+  if(r.yield == null) return {n:1, base:1, add:0, unknown:true};
+  const base = shareTier(r.yield - CN10Y);
+  const hi60 = Math.max(...r.cl.slice(-60).map(x=>x.c));
+  const add = (r.px < r.ma60 || (hi60 - r.px)/hi60 >= 0.05) ? 1 : 0;
+  return {n: base + add, base, add, unknown:false};
+}
+/* 过热兑现：温度越高、离一年新高越近，卖得越多；单月最多 60%，不一次清仓 */
+function sellPlan(r){
+  if(r.T <= 65 && r.V < 90) return null;
+  let pct = r.T > 85 ? 40 : r.T > 75 ? 30 : 20;
+  if(r.V >= 95) pct += 10;
+  if(r.px < r.ma60) pct += 10;              // 跌破 60 日线，趋势转弱再减一档
+  return Math.min(pct, 60);
+}
+
+function pivInfo(cl){
+  const c = cl.map(x=>x.c), n = c.length;
+  let hi = -Infinity, hiI = 0, lo = Infinity, loI = 0;
+  c.forEach((v,i) => { if(v > hi){ hi = v; hiI = i; } if(v < lo){ lo = v; loI = i; } });
+  const f = v => v.toFixed(2);
+  return {
+    hi: hiI === n-1
+      ? `<b class="pc">今日历史新高</b>，高点值 ${f(hi)}`
+      : `阶段高点 ${f(hi)} · ${cl[hiI].d} · 已过 ${n-1-hiI} 日`,
+    lo: loI === n-1
+      ? `<b class="pc">今日历史新低</b>，低点值 ${f(lo)}`
+      : `阶段低点 ${f(lo)} · ${cl[loI].d} · 已过 ${n-1-loI} 日`
+  };
+}
+
 async function fetchBars(code, bars){
   const days = Math.ceil(bars*1.55) + 90;
   const beg = new Date(Date.now() - days*864e5).toISOString().slice(0,10).replace(/-/g,"");
@@ -1671,9 +1740,16 @@ function dvCalc(row){
   const pv = detectPivots(cl.map(x=>x.d), c, 0.10);
   const last = pv.length ? pv[pv.length-1] : null;
   const piv = last ? `${last.type === "H" ? "阶段高点" : "阶段低点"} ${last.date.slice(5)} · 已过 ${n-1-last.idx} 日` : "—";
+  const pi = pivInfo(cl);
 
-  return {...row, px, V, S, M, T, D1, D3, lo1, lo3, y1, ma60, cur, z: zoneOf(T), piv,
-          D: D1, amt20: ma[ma.length-1]/1e8,
+  const dps = DPS[row.code] ?? null;
+  let yieldPct = null;
+  if(row.kind === "div") yieldPct = MANY[row.code] != null ? +MANY[row.code] : null;
+  else if(dps != null) yieldPct = dps / px * 100;
+
+  return {...row, px, V, S, M, T, D1, D3, lo1, lo3, y1, ma60, cur, z: zoneOf(T), piv, pi,
+          D: D1, amt20: ma[ma.length-1]/1e8, dps, yield: yieldPct,
+          spread: yieldPct != null ? yieldPct - CN10Y : null,
           baby: D1 <= 10 ? "贴婴儿底" : D1 <= 25 ? "已离底部" : "已反弹"};
 }
 
@@ -1684,8 +1760,25 @@ function dvCalc(row){
 function orderPlan(r){
   return Math.min(r.px * 0.99, Math.max(r.ma60, r.px * 0.90));
 }
-/* 建议仓位：温度每上一个区间降一档，>65 归零 */
+/* 仓位上限：温度每上一个区间降一档，>65 归零 */
 function weightOf(r){ return r.T <= 25 ? 0.40 : r.T <= 45 ? 0.30 : r.T <= 65 ? 0.15 : 0; }
+
+/* 把「法则一（位置）」和「法则二（月度定投）」合成一句话 */
+function dvAction(r){
+  const ms = monthShares(r);
+  const sell = sellPlan(r);
+  const buyTxt = ms.unknown ? "定投 1 份（待填股息率）" : `定投 ${ms.n} 份`;
+  const spreadTxt = r.spread == null ? "" :
+    `利差 ${r.spread >= 0 ? "+" : ""}${r.spread.toFixed(2)} 个点${ms.add ? " · 已加码" : ""}`;
+  if(sell){
+    return {k:"sell", sell, buy:ms.n, txt:`卖出 ${sell}% 仓位`,
+            sub:`本月仍定投 ${ms.n} 份（新钱小额定投，旧的减仓兑现）`,
+            why: r.T > 85 ? "温度过热，兑现熟苹果" : r.T > 75 ? "高位区间，分批止盈" : "已到地球顶区"};
+  }
+  return {k: ms.n >= 1.5 ? "buy" : "hold", sell:null, buy:ms.n,
+          txt: ms.unknown ? "本月买 1 份" : `本月买 ${ms.n} 份`,
+          sub: spreadTxt, why: spreadTxt || "未取得分红数据，按 1 份基准"};
+}
 
 async function ensureDiv(force){
   if(DV.busy) return;
@@ -1751,11 +1844,12 @@ function renderDiv(){
 
   // 两只红利 ETF
   if($("dvCards")) $("dvCards").innerHTML = DV.rows.map(r => {
-    const act = lawAction(r, {skipLiquidity:true});
-    const ord = orderPlan(r), w = weightOf(r);
+    const act = dvAction(r);
+    const ord = orderPlan(r);
     const thin = r.amt20 < 0.5;
-    const tone = (act.k === "buy" || act.k === "buy-weak") ? "#2B6E5C"
-               : (act.k === "sell" || act.k === "avoid") ? "#B23A2E" : "#A8802F";
+    const tone = act.k === "buy" ? "#2B6E5C" : act.k === "sell" ? "#B23A2E" : "#A8802F";
+    const yv = r.yield == null ? "—" : r.yield.toFixed(2) + "%";
+    const sp = r.spread == null ? "—" : `${r.spread >= 0 ? "+" : ""}${r.spread.toFixed(2)} 个点`;
     return `<div class="dv-card">
       <div class="dv-top">
         <div><div class="dv-name">${r.name}</div><div class="dv-code">${r.code} · ${r.ind}</div></div>
@@ -1763,11 +1857,17 @@ function renderDiv(){
       </div>
       <div class="dv-t"><span class="v num">${r.T.toFixed(0)}</span><span class="u">/ 100 温度</span></div>
       <div class="dv-sub">价格分位 ${r.V.toFixed(0)} · 距 1 年低点 +${r.D1.toFixed(1)}% · ${r.baby}</div>
-      <div class="dv-act" style="color:${tone}">${act.a}</div>
-      <div class="dv-why">${act.why}${thin ? ` · 日均额仅 ${r.amt20.toFixed(2)} 亿，只适合小单慢挂` : ""}</div>
+      <div class="dv-yield">
+        <span class="yl">股息率 <b>${yv}</b></span>
+        <span class="yl">利差 <b>${sp}</b></span>
+        <span class="yl"><input class="ynum" type="number" step="0.1" min="0" max="20"
+              value="${MANY[r.code] ?? ""}" placeholder="填" data-dy="${r.code}"> 手填股息率 %</span>
+      </div>
+      <div class="dv-act" style="color:${tone}">${act.txt}</div>
+      <div class="dv-why">${act.sub || act.why}${thin ? ` · 日均额仅 ${r.amt20.toFixed(2)} 亿，只适合小单慢挂` : ""}</div>
       <div class="dv-plan">
         <div><b${r.T > 65 ? ' style="color:#8C857A"' : ""}>${ord.toFixed(3)}</b>挂单买点${r.T > 65 ? "（等回落）" : ""}</div>
-        <div><b>${(w*100).toFixed(0)}%</b>建议仓位</div>
+        <div><b>${(weightOf(r)*100).toFixed(0)}%</b>仓位上限</div>
         <div><b>${r.px.toFixed(3)}</b>最新价</div>
       </div>
     </div>`;
@@ -1775,35 +1875,62 @@ function renderDiv(){
 
   // 十大银行
   if($("bankStamp")) $("bankStamp").textContent = `${stamp} 收盘 · 每家 750 日`;
-  const rows = DV.banks.map((r, i) => {
-    const act = lawAction(r);
+  const rows = DV.banks.map(r => {
+    const act = dvAction(r);
     const ord = orderPlan(r), w = weightOf(r);
     const col = r.cur > 0 ? "var(--red)" : r.cur < 0 ? "var(--green)" : "var(--ink3)";
-    const tone = (act.k === "buy" || act.k === "buy-weak") ? "#2B6E5C"
-               : (act.k === "sell" || act.k === "avoid") ? "#B23A2E" : "#8C7A55";
+    const tone = act.k === "buy" ? "#2B6E5C" : act.k === "sell" ? "#B23A2E" : "#8C7A55";
+    const yv = r.yield == null ? "—" : r.yield.toFixed(2) + "%";
+    const sp = r.spread == null ? "" : `<span class="pd">${r.spread >= 0 ? "+" : ""}${r.spread.toFixed(2)}</span>`;
     return `<tr>
-      <td class="lft"><span class="ind">${r.name}</span><div class="piv">${r.code} · ${r.piv}</div></td>
+      <td class="lft">
+        <span class="ind">${r.name}</span><span class="ec"> ${r.code}</span>
+        <div class="piv">${r.pi.hi}</div>
+        <div class="piv">${r.pi.lo}</div>
+      </td>
       <td class="num">${r.px.toFixed(2)}</td>
       <td class="num" style="color:${col}">${r.cur == null ? "—" : (r.cur>0?"+":"") + r.cur.toFixed(2) + "%"}</td>
       <td class="num" style="color:${r.y1>0?"var(--red)":r.y1<0?"var(--green)":"var(--ink3)"}">${(r.y1>0?"+":"") + r.y1.toFixed(1)}%</td>
       <td class="num">${r.V.toFixed(0)}</td>
-      <td class="num">+${r.D1.toFixed(1)}%</td>
-      <td class="num">+${r.D3.toFixed(1)}%</td>
+      <td class="num"><span class="d2">+${r.D1.toFixed(1)}%</span><span class="d2 pd">+${r.D3.toFixed(1)}%</span></td>
+      <td class="num"><span class="dyv">${yv}</span>${sp}</td>
       <td><div class="tcell"><div class="tbar"><i style="width:${r.T}%;background:${r.z.color}"></i></div><span class="tval">${r.T.toFixed(0)}</span></div></td>
       <td><span class="zchip ${r.z.k}">${r.z.name}</span></td>
-      <td class="lft" style="color:${tone}">${act.a}</td>
-      <td class="num">${ord ? `<span class="ord"${r.T > 65 ? ' style="color:#9A948A"' : ""}>${ord.toFixed(2)}</span><span class="ordg">${((ord/r.px-1)*100).toFixed(1)}%</span>` : "—"}</td>
+      <td class="lft" style="color:${tone}"><b>${act.txt}</b><div class="piv">${act.sell ? `本月定投 ${act.buy} 份` : act.sub}</div></td>
+      <td class="num"><span class="ord"${r.T > 65 ? ' style="color:#9A948A"' : ""}>${ord.toFixed(2)}</span><span class="ordg">${((ord/r.px-1)*100).toFixed(1)}%</span></td>
       <td><span class="wgt"><span class="wb"><i style="width:${w*100}%"></i></span>${(w*100).toFixed(0)}%</span></td>
     </tr>`;
   }).join("");
 
   if($("bankBody")) $("bankBody").innerHTML = `<table class="etft bankt">
     <thead><tr>
-      <th class="lft">银行</th><th>最新价</th><th>当日</th><th>近 1 年</th>
-      <th>价格分位</th><th>距 1 年低点</th><th>距 3 年低点</th>
-      <th>温度</th><th>区间</th><th class="lft">操作建议</th><th>挂单买点</th><th>建议仓位</th>
+      <th class="lft">银行 · 阶段高低点</th><th>最新价</th><th>当日</th><th>近 1 年</th>
+      <th>价格分位</th><th>距低点<span class="pd"> 1y/3y</span></th><th>股息率<span class="pd"> /利差</span></th>
+      <th>温度</th><th>区间</th><th class="lft">本月操作</th><th>挂单 / 仓位</th>
     </tr></thead><tbody>${rows}</tbody></table>`;
+
+  // 月度定投汇总（法则二）：定投永不停止，减仓另算
+  if($("mfNow")){
+    const tot = DV.banks.reduce((s,r) => s + monthShares(r).n, 0);
+    const cut = DV.banks.filter(r => sellPlan(r)).length;
+    const tier = [
+      ["≥4pp", "2 份"], ["3–4pp", "1.5 份"], ["2–3pp", "1 份"], ["1–2pp", "0.75 份"], ["<1pp", "0.5 份"]
+    ].map(([a,b]) => `<span>${a} → ${b}</span>`).join("");
+    $("mfNow").innerHTML = `<span class="mf-t">本月 10 家合计定投 <b>${tot.toFixed(2)} 份</b>`
+      + (cut ? ` · 其中 <b>${cut}</b> 家过热，另按比例减旧仓` : "")
+      + `</span><span class="tier">${tier}</span>`;
+  }
 }
+
+/* 手填股息率（红利 ETF 没有分红接口） */
+document.addEventListener("change", e => {
+  const el = e.target.closest && e.target.closest("input[data-dy]");
+  if(!el) return;
+  const code = el.dataset.dy, v = el.value.trim();
+  if(v === "") delete MANY[code]; else MANY[code] = +v;
+  lsSet("dsh_many", MANY);
+  if(DV.loaded) ensureDiv(true);
+});
 
 function switchTab(t){
   ["flow","div","etf","law"].forEach(k => {
@@ -1896,7 +2023,37 @@ const LAWS = [
 
 function renderLaw(){
   if($("lawGrid").dataset.done) return;
-  $("lawGrid").innerHTML = LAWS.map(L => {
+  const L2 = `<article class="law-card wide" id="L2">
+    <div class="law-no">法则二</div>
+    <h4>月度买入信号 · 只管银行与红利</h4>
+    <div class="sub">选股息率，用「股息率 − 10 年国债」的利差定档；均线只做加码，不做主信号</div>
+    <div class="law-wide">
+      <div><ul>
+        <li>每月固定一天买，<b>不看涨跌</b>——频率靠日历，不靠价格</li>
+        <li>买几份由<b>利差</b>定：贵时半份，便宜时两份</li>
+        <li>当月跌破 60 日线、或自 60 日高点回撤 ≥5%，<b>再加 1 份</b>（每月最多一次）</li>
+        <li>过热时减的是<b>旧仓位</b>，定投照做——两条线各管各的</li>
+      </ul></div>
+      <div class="law-two">
+        <div class="law-mini"><h5>利差 → 本月买几份</h5>
+          <div class="row"><span>≥ 4 个百分点</span><b>2 份</b></div>
+          <div class="row"><span>3 – 4 个百分点</span><b>1.5 份</b></div>
+          <div class="row"><span>2 – 3 个百分点</span><b>1 份</b></div>
+          <div class="row"><span>1 – 2 个百分点</span><b>0.75 份</b></div>
+          <div class="row"><span>&lt; 1 个百分点</span><b>0.5 份</b></div>
+        </div>
+        <div class="law-mini"><h5>过热 → 减多少旧仓</h5>
+          <div class="row"><span>温度 65 – 75</span><b>减 20%</b></div>
+          <div class="row"><span>温度 75 – 85</span><b>减 30%</b></div>
+          <div class="row"><span>温度 &gt; 85</span><b>减 40%</b></div>
+          <div class="row"><span>价格分位 ≥ 95</span><b>再 +10%</b></div>
+          <div class="row"><span>跌破 60 日线</span><b>再 +10%</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="law-quote">每月固定一天买，贵时买半份，便宜时买两份，跌破 60 日线再加一份；单月最多减 60%，不一次清仓。</div>
+  </article>`;
+  $("lawGrid").innerHTML = L2 + LAWS.map(L => {
     const list = L.items.length ? `<ul>${L.items.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
     const minis = L.minis ? `<div class="law-two ${L.minis.length===1?"single":""}">${L.minis.map(m => `
         <div class="law-mini"><h5>${m.h}</h5>
