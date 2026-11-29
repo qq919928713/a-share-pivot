@@ -65,6 +65,11 @@ h1 .x{color:var(--gold);font-weight:400;padding:0 6px}
 .adv-note b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .adv-note .k{display:block;font-size:9.5px;letter-spacing:.2em;color:var(--ink3);font-weight:700;margin-bottom:3px}
 .adv-note .fine{display:block;margin-top:6px;font-size:10.5px;color:var(--ink3);line-height:1.55}
+.adv-law{font-size:10.5px;line-height:1.55;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line2)}
+.adv-law.f{color:var(--red)}
+.adv-law.p{color:var(--green)}
+.adv-law.w{color:var(--gold)}
+.adv-law.n{color:var(--ink3)}
 .t-buy b,.t-buy .arw{color:var(--red)}
 .t-sell b,.t-sell .arw{color:var(--green)}
 .t-lean-buy b,.t-lean-buy .arw{color:#C4695D}
@@ -246,6 +251,67 @@ tbody tr:last-child td{border-bottom:0}
   .big .v{font-size:40px}
   .hd-right{width:100%}
 }
+
+/* ---------- law bar ---------- */
+.lawbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 16px;
+  padding:9px 14px;border-radius:11px;background:#12141A;color:#fff}
+.lb-tag{font-size:10px;letter-spacing:.12em;font-weight:700;color:#12141A;background:var(--gold);
+  padding:3px 7px;border-radius:5px}
+.lb-txt{font-size:12.5px;font-weight:650;letter-spacing:.02em}
+.lb-sep{width:1px;height:13px;background:rgba(255,255,255,.22)}
+.lb-sub{font-size:11.5px;color:rgba(255,255,255,.62)}
+.lb-link{margin-left:auto;font-size:11.5px;color:rgba(255,255,255,.8);background:none;border:0;
+  cursor:pointer;font-family:inherit;padding:2px 0}
+.lb-link:hover{color:#fff}
+
+/* ---------- law page ---------- */
+.law-hero{background:linear-gradient(150deg,#12141A 0%,#1B1F2A 100%);color:#fff;border-radius:16px;
+  padding:26px 28px 24px;margin-bottom:14px}
+.law-hero .lab{font-size:10px;letter-spacing:.18em;color:var(--gold);font-weight:700}
+.law-hero h3{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:9px 0 10px;line-height:1.35}
+.law-hero p{margin:0;font-size:12.5px;line-height:1.85;color:rgba(255,255,255,.66);max-width:78%}
+.law-hero p b{color:#fff}
+.law-red{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:20px}
+.law-red div{border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px}
+.law-red b{display:block;font-size:12px;font-weight:700}
+.law-red span{display:block;font-size:10.5px;line-height:1.55;color:rgba(255,255,255,.55);margin-top:4px}
+
+.law-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.law-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.law-card.wide{grid-column:1/-1}
+.law-no{font-size:10px;letter-spacing:.16em;color:var(--gold);font-weight:750}
+.law-card h4{font-size:14.5px;margin:6px 0 2px;font-weight:750;letter-spacing:-.005em}
+.law-card .sub{font-size:11.5px;color:var(--ink3);margin-bottom:10px;line-height:1.6}
+.law-card ul{margin:0;padding-left:15px}
+.law-card li{font-size:12.5px;line-height:1.9;color:var(--ink2)}
+.law-card li b{color:var(--ink);font-weight:700}
+.law-quote{margin-top:11px;padding:9px 12px;background:#FBF8F2;border-left:2px solid var(--gold);
+  font-size:11.5px;line-height:1.75;color:var(--ink2);border-radius:0 6px 6px 0}
+.law-two{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.law-two.single{grid-template-columns:1fr;margin-top:0}
+.law-wide{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;align-items:start}
+.law-mini{border:1px solid var(--line2);border-radius:9px;padding:9px 11px}
+.law-mini h5{margin:0 0 5px;font-size:10.5px;color:var(--ink3);font-weight:600;letter-spacing:.04em}
+.law-mini .row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:2.5px 0}
+.law-mini .row span{color:var(--ink3);flex:none}
+.law-mini .row b{font-weight:600;color:var(--ink2);text-align:right}
+
+.law-check{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}
+.lc{border:1px solid var(--line2);border-radius:10px;padding:11px 13px;display:flex;gap:10px;align-items:flex-start}
+.lc .dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px}
+.lc .p{background:#2B6E5C}.lc .w{background:#A8802F}.lc .f{background:#B23A2E}.lc .n{background:#C9BFAC}
+.lc .tl{font-size:12px;font-weight:650;margin-bottom:2px}
+.lc .ds{font-size:11px;color:var(--ink3);line-height:1.6}
+.lc .ds b{color:var(--ink2);font-weight:650}
+
+/* ---------- gates ---------- */
+.gate{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.gate b{font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:650}
+.gate .p{color:#2B6E5C;background:rgba(43,110,92,.1)}
+.gate .w{color:#8C7A55;background:rgba(168,128,47,.13)}
+.gate .f{color:#B23A2E;background:rgba(178,58,46,.1)}
+.lawflag{display:inline-block;margin-left:5px;font-size:9.5px;font-weight:700;color:var(--gold);
+  border:1px solid rgba(168,128,47,.4);border-radius:4px;padding:0 4px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -267,7 +333,16 @@ tbody tr:last-child td{border-bottom:0}
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="flow">成交额 · 拐点</button>
     <button class="tab" data-tab="etf">21 行业 ETF · 温度</button>
+    <button class="tab" data-tab="law">大霄法则 · 至高准则</button>
   </nav>
+
+  <div class="lawbar" id="lawbar">
+    <span class="lb-tag">至高法则</span>
+    <span class="lb-txt">余钱投资 · 理性投资 · 价值投资</span>
+    <span class="lb-sep"></span>
+    <span class="lb-sub">只用 3~5 年不用的闲钱 · 不加杠杆 · 不追高 · 少交易</span>
+    <button class="lb-link" data-law="1">查看准则全文 →</button>
+  </div>
 
   <div class="view" id="viewFlow">
 
@@ -428,6 +503,30 @@ tbody tr:last-child td{border-bottom:0}
       </div>
       <div class="etf-tools" id="etfTools"></div>
       <div id="etfBody"><div class="loading">正在拉取 21 只 ETF 的日线…</div></div>
+    </section>
+  </div>
+
+  <div class="view" id="viewLaw" hidden>
+    <section class="law-hero">
+      <div class="lab">LAW · 至高准则</div>
+      <h3>大霄法则：本页所有选股与操作建议，都以这九条为准</h3>
+      <p>页面里出现的每一个「温度」「信号」「操作建议」，都只是这条法则的输入项，不是替代品。
+        当统计信号与法则冲突时，<b>法则优先</b>——不追高、不碰黑五类、不加杠杆、不频繁交易。</p>
+      <div class="law-red">
+        <div><b>只用闲钱</b><span>3~5 年不急用的钱，严禁卖房 / 借贷 / 动用应急资金</span></div>
+        <div><b>不加杠杆</b><span>不融资、不配资、不满仓梭哈</span></div>
+        <div><b>不追高</b><span>好价格先于好公司，分位 ≥80 一律不买</span></div>
+        <div><b>不碰黑五类</b><span>小盘 / 次新 / 绩差 / 题材 / 伪成长</span></div>
+        <div><b>少交易</b><span>选对底仓后，持有是金，折腾是亏</span></div>
+      </div>
+    </section>
+    <div class="law-grid" id="lawGrid"></div>
+    <section class="card" style="margin-top:14px">
+      <div class="card-hd">
+        <div><div class="card-t">今日法则体检</div>
+          <div class="card-s">用能拿到的公开数据，逐条对照法则；拿不到的标「需人工核对」，不编造</div></div>
+      </div>
+      <div id="lawCheck" class="law-check"></div>
     </section>
   </div>
 
@@ -1059,6 +1158,22 @@ function advDecay(v, age){
 const advArrow = t => t === "buy" || t === "lean-buy" ? "↗"
                    : t === "sell" || t === "lean-sell" ? "↘" : "—";
 
+const advLaw = {};
+
+async function loadAdvLaw(){
+  for(const c of ["588000", "512800"]){
+    if(advLaw[c]) continue;
+    try {
+      const cl = await fetchEtfKline(c);
+      if(cl.length >= 120){
+        const r = etfCalc({code:c, cl});
+        advLaw[c] = {V:r.V, D:r.D, T:r.T};
+      }
+    } catch(e){}
+  }
+  renderAdvice();
+}
+
 function renderAdvice(){
   const el = $("advice"); if(!el || !D.pivots.length) return;
   const n = D.dates.length;
@@ -1066,8 +1181,30 @@ function renderAdvice(){
   const age = n - 1 - p.idx;
   const isH = p.type === "H";
   const stats = advFwd20(p.type);
-  const kcV = advDecay(advVerdict(stats.kc), age);
-  const bkV = advDecay(advVerdict(stats.bank), age);
+  let kcV = advDecay(advVerdict(stats.kc), age);
+  let bkV = advDecay(advVerdict(stats.bank), age);
+  const sg = x => (x > 0 ? "+" : "") + x.toFixed(1) + "%";
+
+  // 法则闸门：价格分位 ≥80 或单日暴涨 ≥7% 一律否决买入类结论
+  const dayChg = code => {
+    const arr = code === "588000" ? D.kc : D.bank;
+    return n > 1 ? (arr[n-1]/arr[n-2] - 1) * 100 : 0;
+  };
+  const gate = (code, v) => {
+    const L = advLaw[code];
+    const chg = dayChg(code);
+    if(!L) return {v, law: chg >= 7 ? {k:"f", txt:`今日单日 ${sg(chg)}，法则要求不追高`} : null};
+    if(L.V >= 80 || chg >= 7){
+      const why = [L.V >= 80 ? `价格分位 ${L.V.toFixed(0)}` : "", chg >= 7 ? `今日单日 ${sg(chg)}` : ""]
+        .filter(Boolean).join("、");
+      return {v: {...v, t:"flat", label:"不追高", act:"法则否决"},
+              law:{k:"f", txt:`${why} → 法则禁止追高，本条统计信号作废`}};
+    }
+    if(L.V <= 30) return {v, law:{k:"p", txt:`价格分位 ${L.V.toFixed(0)} → 位置便宜，法则允许分批`}};
+    return {v, law:{k:"w", txt:`价格分位 ${L.V.toFixed(0)} → 价格中性，法则要求控制仓位`}};
+  };
+  const kcG = gate("588000", kcV), bkG = gate("512800", bkV);
+  kcV = kcG.v; bkV = bkG.v;
 
   const kcSince = (D.kc[n-1] / D.kc[p.idx] - 1) * 100;
   const bkSince = (D.bank[n-1] / D.bank[p.idx] - 1) * 100;
@@ -1078,14 +1215,14 @@ function renderAdvice(){
   for(let i = 20; i < n; i++) devs.push((D.total[i] / D.ma20[i] - 1) * 100);
   const pr = devs.length ? devs.filter(x => x <= dev).length / devs.length * 100 : 0;
 
-  const sg = x => (x > 0 ? "+" : "") + x.toFixed(1) + "%";
-  const cell = (name, code, v, since) => `
+  const cell = (name, code, v, since, law) => `
     <div class="adv-cell t-${v.t}">
       <div class="adv-name">${name}<span class="adv-code">${code}</span><span class="adv-act">${v.act}</span></div>
       <div class="adv-verdict"><b>${v.label}</b><span class="arw">${advArrow(v.t)}</span></div>
       <div class="adv-stats">历史 <b>${v.n ? Math.round(v.up * 100) : "—"}%</b> 上涨（${v.n ? Math.round(v.up * v.n) : 0}/${v.n || 0}）·
         中位 <b>${v.med == null ? "—" : (v.med > 0 ? "+" : "") + v.med.toFixed(1) + "%"}</b><br>
         拐点至今 <b>${sg(since)}</b></div>
+      ${law ? `<div class="adv-law ${law.k}">法则校验：${law.txt}</div>` : `<div class="adv-law n">法则校验中…</div>`}
     </div>`;
 
   el.innerHTML = `
@@ -1095,13 +1232,14 @@ function renderAdvice(){
       <div class="adv-when">基于 ${D.dates[n-1]} 收盘 · 历史 ${stats.kc.length} 次同类拐点</div>
     </div>
     <div class="adv-body">
-      ${cell("科创50ETF", "588000", kcV, kcSince)}
-      ${cell("银行ETF", "512800", bkV, bkSince)}
+      ${cell("科创50ETF", "588000", kcV, kcSince, kcG.law)}
+      ${cell("银行ETF", "512800", bkV, bkSince, bkG.law)}
       <div class="adv-note">
         <span class="k">信号依据</span>
         触发：<b>${p.date}</b> 量能${isH ? "高" : "低"}点 <b>${p.value.toLocaleString("zh-CN", {maximumFractionDigits:0})}</b> 亿${p.provisional ? "（待确认）" : ""}；
         此后成交额 <b>${sg(amtChg)}</b>，现偏离 20 日均线 <b>${sg(dev)}</b>，处近三年 <b>${Math.round(pr)}%</b> 分位。
         <span class="fine">口径：${isH ? "高" : "低"}点其后 20 个交易日涨跌幅。样本仅 ${stats.kc.length} 次，信号随天数衰减，仅供参考，不构成投资建议。</span>
+        <span class="fine" style="color:var(--gold)">法则优先：若某只 ETF 价格分位 ≥80、或触及黑五类，上面的统计结论自动作废，以「大霄法则」页的判定为准。</span>
       </div>
     </div>`;
 }
@@ -1246,6 +1384,10 @@ function etfDetailHtml(r){
       <div class="det-note">温度 <b>${r.T.toFixed(1)}</b> · 距近 1 年低点 <b>${r.D>0?"+":""}${r.D.toFixed(1)}%</b>（${r.baby}）
         · 20 日均额 <b>${r.amt20.toFixed(1)}</b> 亿</div>
     </div>
+  </div>
+  <div class="gate">${lawGate(r).map(g => `<b class="${g.st}" title="${g.note}">${g.st==="p"?"✓":g.st==="f"?"✕":"•"} ${g.n}</b>`).join("")}</div>
+  <div class="det-note" style="margin-top:7px">
+    法则判定：<b>${lawAction(r).a}</b>（${lawAction(r).why}）${lawGate(r).filter(g=>g.st!=="p").map(g=>` · ${g.n}：${g.note}`).join("")}
   </div>`;
 }
 
@@ -1299,6 +1441,11 @@ function renderEtfView(){
   list.forEach(r => {
     const cls = x => x > 0 ? "up-t" : x < 0 ? "dn-t" : "mut";
     const sg = x => (x>0?"+":"") + x.toFixed(1) + "%";
+    const la = lawAction(r);
+    const zoneK = {d:"buy", b:"buy", r:"hold", t:"sell"}[r.z.k];
+    const shown = zoneK === "buy" && (la.k === "wait" || la.k === "avoid");
+    const lc = la.k === "buy" ? "var(--green)" : la.k === "buy-weak" ? "#5C8E76"
+             : la.k === "wait" ? "var(--gold)" : la.k === "sell" || la.k === "avoid" ? "var(--red)" : "var(--ink2)";
     html += `<tr class="clk" data-c="${r.code}">
       <td class="lft"><span class="ind">${r.ind}</span></td>
       <td class="lft"><div class="en">${r.name}</div><div class="ec">${r.code}</div></td>
@@ -1310,7 +1457,7 @@ function renderEtfView(){
       <td><div class="tcell"><div class="tbar"><i style="width:${Math.max(2,r.T)}%;background:${r.z.color}"></i></div>
         <span class="tval">${r.T.toFixed(0)}</span></div></td>
       <td><span class="zchip ${r.z.k}">${r.z.name}</span></td>
-      <td class="lft" style="font-size:11.5px;color:${r.flag?"var(--gold)":"var(--ink2)"}">${r.act}</td>
+      <td class="lft" style="font-size:11.5px;color:${lc}">${la.a}${shown?'<span class="lawflag">法则否决</span>':""}</td>
     </tr>`;
     if(E.open === r.code) html += `<tr class="det"><td colspan="10">${etfDetailHtml(r)}</td></tr>`;
   });
@@ -1329,6 +1476,7 @@ function renderEtfView(){
   });
   $("etfSort").onchange = ev => { E.sort = ev.target.value; renderEtfView(); };
   $("etfTools").querySelectorAll(".chip").forEach(b => b.onclick = () => { E.zone = b.dataset.z; renderEtfView(); });
+  if(S.tab === "law") renderLawCheck();
 }
 
 async function pullEtfLive(){
@@ -1350,12 +1498,183 @@ async function pullEtfLive(){
 }
 
 function switchTab(t){
-  const etf = t === "etf";
-  $("viewFlow").hidden = etf;
-  $("viewEtf").hidden = !etf;
+  ["flow","etf","law"].forEach(k => {
+    const v = $("view" + k.charAt(0).toUpperCase() + k.slice(1));
+    if(v) v.hidden = (k !== t);
+  });
   [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  if(etf) ensureEtf(false);
+  if(t === "etf") ensureEtf(false);
+  if(t === "law"){ renderLaw(); renderLawCheck(); if(!E.loaded && !E.busy) ensureEtf(false); }
   S.tab = t;
+}
+
+/* ---------------- 大霄法则：至高准则 ---------------- */
+const LAWS = [
+  {id:"L1", no:"第一条", t:"九字真言", sub:"做好人 · 买好股 · 得好报", items:[
+    "<b>做好人</b>：不造假、不坑散户、对社会有正贡献",
+    "<b>买好股</b>：低估值、稳盈利、高分红的龙头蓝筹",
+    "<b>得好报</b>：时间是长期主义者的复利"
+  ], quote:"做好人、买好股、得好报——这三件事是有先后顺序的。"},
+
+  {id:"L2", no:"第二条", t:"三大原则", sub:"余钱投资 · 理性投资 · 价值投资", items:[
+    "<b>余钱投资</b>：只用 3~5 年不用的钱",
+    "<b>理性投资</b>：绝不加杠杆、不卖房炒股、不借贷",
+    "<b>价值投资</b>：只买有内在价值、且价格低于价值的东西"
+  ], quote:"这三条不是建议，是入场券。任何一条破了，后面全都作废。"},
+
+  {id:"L3", no:"第三条", t:"好公司五维（五善）", sub:"对客户好、对员工好、对股东好、对社会好、对自然好", items:[
+    "排序是不可调换的：<b>客户第一、员工第二、股东第三、社会第四、自然第五</b>",
+    "反面就是黑五类的基因：靠炒作坑消费者、压榨员工、财务造假、灰色牟利、高污染"
+  ], quote:"满足五善只是「好公司」；好股票 = 好公司被市场情绪低估时。"},
+
+  {id:"L4", no:"第四条", t:"摘水果时间轴", sub:"低位像播种，高位像摘熟苹果", items:[
+    "<b>播种</b>（低位）= 建仓布局，不是满仓梭哈",
+    "<b>不拔青苗</b> = 给标的足够时间成长，耐心持有",
+    "<b>摘熟苹果</b>（高位）= 止盈离场，不是继续加码"
+  ], minis:[{h:"历史上的位置命名", rows:[
+    ["2012 钻石底","上证 ≈2132"],["2015.6 地球顶","上证 ≈5178"],
+    ["2015.8 婴儿底","上证 ≈2850"],["2018 少年底","上证 ≈2440"]
+  ]}], quote:"底部不是一个点，是一个区域。"},
+
+  {id:"L5", no:"第五条", t:"好股票五指标 & 黑五类", sub:"五指标拥抱，黑五类坚决远离", items:[
+    "<b>龙头地位</b>：行业前几名，别人倒下它还能活",
+    "<b>业绩稳定</b>：利润年年有，波动小",
+    "<b>高分红</b>：真金白银分钱给股东",
+    "<b>估值合理</b>：PE/PB 不高，价格不跑在价值前面",
+    "<b>治理规范</b>：管理层靠谱、财务透明"
+  ], minis:[{h:"黑五类 · 坚决远离", rows:[
+    ["小盘股","易操纵"],["次新股","解禁暴跌"],["绩差股","退市风险"],
+    ["题材股","讲故事"],["伪成长股","估值陷阱"]
+  ]}], quote:"本页的 21 只 ETF 全部按「行业规模第一」选出，只满足第一条龙头地位。"},
+
+  {id:"L6", no:"第六条", t:"四大风向标 & 情绪四信号", sub:"全部是反向指标：人人贪婪时该恐惧", items:[
+    "先看<b>风向标</b>定大势，再看<b>情绪信号</b>定时机——顺序不能反",
+    "八项读数全部是反向的：数据越难看越该买，数据越漂亮越该卖",
+    "这一条是本页「今日法则体检」的依据，能算的都用公开数据算，算不了的直说要人工作业"
+  ], minis:[
+    {h:"四大风向标（判大势）", rows:[
+      ["增减持","增持/回购=底，清仓减持=顶"],
+      ["整体估值","PE≈10倍=钻石底，>50~70倍=顶"],
+      ["汇金公司","出手入场=底，退出=顶"],
+      ["社保基金","百亿增持=底，悄然退出=顶"]
+    ]},
+    {h:"情绪四信号（反向）", rows:[
+      ["新开户数","门可罗雀=买，排队开户=卖"],
+      ["融资余额","持续萎缩=买，飙升=卖"],
+      ["基金发行","卖不动=买，秒光=卖"],
+      ["成交额","地量=买，天量=卖"]
+    ]}
+  ], quote:"地球顶不是预测，是常识——人人赚钱的时候，风险已经来了。"},
+
+  {id:"L7", no:"第七条", t:"好价格先于好公司 & 少交易", sub:"一块钱的东西五毛买，才叫价值投资", items:[
+    "<b>好价格优先</b>：硬尺子是 PE/PB 历史分位、股息率、产业资本增减持",
+    "<b>少交易</b>：A 股一赚二平七亏，持有是金，折腾是亏",
+    "<b>财富转移</b>：频繁交易的本质，是把钱从着急的人手里，转移到有耐心的人手里"
+  ], quote:"再优秀的公司，5178 点买中石油也套十年。"},
+
+  {id:"L8", no:"第八条", t:"三心与资金安全红线", sub:"信心 · 耐心 · 平常心", items:[
+    "<b>三不</b>：不加杠杆、不全职炒股、不退学炒股",
+    "<b>闲钱</b>：只用 3~5 年不急用的钱，严禁卖房/借贷/动用应急资金",
+    "<b>匹配</b>：区分低/中/高风险，预留家庭备用金，匹配自身承受力"
+  ], quote:"高位淡然、低位勇敢，接受震荡、不情绪化操作。"},
+
+  {id:"L9", no:"第九条", t:"我眼中的大势实录（2007—2024）", sub:"命名的目的是仓位管理，不是猜点位", items:[
+    "2007 摘荔枝（6124）→ 2008.10 融冰之旅 → 2012 钻石底（2132）",
+    "2015.6 地球顶（5178）→ 2015.8 婴儿底（2850）→ 2016 儿童底 → 2018 少年底（2440）",
+    "2020 青春底 → 2024 核心资产重估 → 3000 点是未来的地平线"
+  ], quote:"只求不犯致命错误，不求精准抄底逃顶。"}
+];
+
+function renderLaw(){
+  if($("lawGrid").dataset.done) return;
+  $("lawGrid").innerHTML = LAWS.map(L => {
+    const list = L.items.length ? `<ul>${L.items.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
+    const minis = L.minis ? `<div class="law-two ${L.minis.length===1?"single":""}">${L.minis.map(m => `
+        <div class="law-mini"><h5>${m.h}</h5>
+          ${m.rows.map(([k,v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join("")}
+        </div>`).join("")}</div>` : "";
+    const body = (L.items.length && L.minis)
+      ? `<div class="law-wide"><div>${list}</div>${minis}</div>`
+      : list + minis;
+    return `<article class="law-card ${(L.minis || L.id === "L9") ? "wide" : ""}" id="${L.id}">
+      <div class="law-no">${L.no}</div>
+      <h4>${L.t}</h4>
+      <div class="sub">${L.sub}</div>
+      ${body}
+      ${L.quote ? `<div class="law-quote">${L.quote}</div>` : ""}
+    </article>`;
+  }).join("");
+  $("lawGrid").dataset.done = "1";
+}
+
+/* 五道闸门：法则落到单只 ETF 上 */
+function lawGate(r){
+  const g = [];
+  g.push(r.amt20 >= 1
+    ? {k:"g1", n:"好公司 · 龙头", st:"p", note:`行业规模第一，20 日均额 ${r.amt20.toFixed(1)} 亿`}
+    : {k:"g1", n:"好公司 · 龙头", st:"w", note:`行业第一，但 20 日均额仅 ${r.amt20.toFixed(1)} 亿`});
+
+  g.push(r.V <= 30 ? {k:"g2", n:"好价格", st:"p", note:`价格分位 ${r.V.toFixed(0)}，处于近一年低位`}
+    : r.V <= 60 ? {k:"g2", n:"好价格", st:"w", note:`价格分位 ${r.V.toFixed(0)}，价格中性`}
+    : r.V <= 80 ? {k:"g2", n:"好价格", st:"w", note:`价格分位 ${r.V.toFixed(0)}，偏高，不新增`}
+    : {k:"g2", n:"好价格", st:"f", note:`价格分位 ${r.V.toFixed(0)} ≥80，法则禁止追高`});
+
+  const bad = [];
+  if(r.cl.length < 250) bad.push("上市不足一年（次新）");
+  if(r.amt20 < 0.5) bad.push(`日均额 ${r.amt20.toFixed(1)} 亿，流动性偏弱（小盘特征）`);
+  if(r.y1 > 120 && r.V > 85) bad.push(`一年 ${r.y1>0?"+":""}${r.y1.toFixed(0)}% 且分位 ${r.V.toFixed(0)}，题材化`);
+  g.push(bad.length
+    ? {k:"g3", n:"黑五类", st:"f", note:bad.join("；")}
+    : {k:"g3", n:"黑五类", st:"p", note:"非次新、非题材、流动性充足"});
+
+  g.push({k:"g4", n:"资金红线", st:"n", note:"只用闲钱、不加杠杆——这条只能你自己守，页面不代替你判断"});
+  g.push(r.T <= 45
+    ? {k:"g5", n:"少交易", st:"p", note:"低位区间，分批建仓后建议持有 ≥60 个交易日"}
+    : {k:"g5", n:"少交易", st:"w", note:"不在低位，不宜新增仓位，减少操作"});
+  return g;
+}
+
+function lawAction(r){
+  const g = lawGate(r);
+  const fail = g.filter(x => x.st === "f").map(x => x.k);
+  if(fail.includes("g3")) return {a:"远离 · 不参与", k:"avoid", why:"触及黑五类"};
+  if(fail.includes("g2")) return r.T > 65
+    ? {a:"止盈减仓", k:"sell", why:"价格分位 ≥80 且温度过热"}
+    : {a:"不追高 · 等回调", k:"wait", why:"价格分位 ≥80，法则禁止追高"};
+  if(r.T <= 25 && r.D <= 10) return {a:"分批买入（闲钱）", k:"buy", why:"温度极低且贴着低点"};
+  if(r.T <= 45 && r.D <= 25) return {a:"可小仓分批 · 不追", k:"buy-weak", why:"低位区间，分批而非一次到位"};
+  if(r.T <= 45) return {a:"便宜但已离底 · 等回调", k:"wait", why:"离低点已超 25%"};
+  if(r.T <= 65) return {a:"持有不追", k:"hold", why:"合理区"};
+  return {a:"止盈减仓", k:"sell", why:"温度过高"};
+}
+
+function renderLawCheck(){
+  const box = $("lawCheck"); if(!box) return;
+  const n = D.total.length;
+  const tv = D.total[n-1];
+  const pct = pctRank(D.total, tv);
+  const avgT = E.rows.length ? E.rows.reduce((s,r)=>s+r.T,0)/E.rows.length : null;
+  const rows = [];
+  rows.push(pct >= 90
+    ? {st:"f", t:"情绪 · 成交额", d:`最新 <b>${(tv/1e4).toFixed(2)} 万亿</b>，处于近 ${n} 日 <b>${pct.toFixed(0)} 分位</b> → 天量，法则读数=卖`}
+    : pct <= 10
+    ? {st:"p", t:"情绪 · 成交额", d:`最新 <b>${(tv/1e4).toFixed(2)} 万亿</b>，处于近 ${n} 日 <b>${pct.toFixed(0)} 分位</b> → 地量，法则读数=买`}
+    : {st:"w", t:"情绪 · 成交额", d:`最新 <b>${(tv/1e4).toFixed(2)} 万亿</b>，处于近 ${n} 日 <b>${pct.toFixed(0)} 分位</b> → 既不地量也不天量`});
+
+  rows.push(avgT == null
+    ? {st:"n", t:"整体估值（近似）", d:"先在「21 行业 ETF」页加载一次，才能用平均温度做近似估值"}
+    : avgT <= 25
+    ? {st:"p", t:"整体估值（近似）", d:`21 只平均温度 <b>${avgT.toFixed(0)}</b>，偏冷——处在可分批布局的区域`}
+    : avgT <= 55
+    ? {st:"w", t:"整体估值（近似）", d:`21 只平均温度 <b>${avgT.toFixed(0)}</b>，中性——没有系统性机会，也没有系统性风险`}
+    : {st:"f", t:"整体估值（近似）", d:`21 只平均温度 <b>${avgT.toFixed(0)}</b>，偏热——法则读数=不新增`});
+
+  rows.push({st:"n", t:"四大风向标", d:"增减持 / 汇金 / 社保 / 整体 PE 分位：需人工核对，本页不编造"});
+  rows.push({st:"n", t:"情绪 · 开户 / 融资 / 基金发行", d:"这三项没有公开实时接口，需你自己感受：门可罗雀还是排队开户"});
+  rows.push({st:"n", t:"资金红线 · 三不", d:"用的是不是 3~5 年不用的闲钱？有没有加杠杆？——这一条只能自己签字"});
+
+  box.innerHTML = rows.map(r => `<div class="lc"><i class="dot ${r.st}"></i><div>
+    <div class="tl">${r.t}</div><div class="ds">${r.d}</div></div></div>`).join("");
 }
 
 function renderAll(){
@@ -1370,6 +1689,7 @@ renderStatus();
   try { const n = await syncHistory(); if(n) renderAll(); } catch(e){}
   await pull(false);
 })();
+setTimeout(loadAdvLaw, 1200);
 
 setInterval(()=>{
   renderStatus();
@@ -1382,6 +1702,8 @@ $("tabs").onclick = ev => {
   const b = ev.target.closest(".tab"); if(!b) return;
   switchTab(b.dataset.tab);
 };
+const lb = document.querySelector(".lb-link");
+if(lb) lb.onclick = () => switchTab("law");
 $("refreshBtn").onclick = () => { if(S.tab === "etf"){ ensureEtf(true); } else { pull(true); } };
 $("rangeSeg").onclick = ev => {
   const b = ev.target.closest("button"); if(!b) return;
