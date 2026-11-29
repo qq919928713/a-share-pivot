@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -164,7 +164,7 @@ tr.det td{background:#FBF8F2;padding:16px 18px}
 .mkt-bar i{position:absolute;top:-6px;width:4px;height:22px;border-radius:2px;background:var(--ink);
   transform:translateX(-50%);box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .6s cubic-bezier(.2,.8,.2,1)}
 .mkt-ticks{position:relative;height:16px;margin-top:7px}
-.mkt-ticks span{position:absolute;font-size:10px;color:var(--ink3);transform:translateX(-50%)}
+.mkt-ticks span{position:absolute;font-size:10px;color:var(--ink3);transform:translateX(-50%);white-space:nowrap}
 .mkt-comp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line2)}
 .mkt-comp .c{font-size:10.5px;color:var(--ink3)}
 .mkt-comp .c b{display:block;font-size:17px;color:var(--ink);font-weight:750;letter-spacing:-.02em;margin-top:2px}
@@ -562,9 +562,9 @@ tbody tr:last-child td{border-bottom:0}
         <div class="mkt-read" id="mktRead">正在计算…</div>
         <div class="mkt-bar"><i id="mktNeedle" style="left:0%"></i></div>
         <div class="mkt-ticks">
-          <span style="left:0%">0 冷</span><span style="left:25%">25</span>
+          <span style="left:0;transform:none">0 冷</span><span style="left:25%">25</span>
           <span style="left:45%">45</span><span style="left:65%">65</span>
-          <span style="left:100%">100 热</span>
+          <span style="left:100%;transform:translateX(-100%)">100 热</span>
         </div>
         <div class="mkt-comp" id="mktComp"></div>
       </section>
@@ -1736,7 +1736,7 @@ function renderDiv(){
 
   if($("mktVal")) $("mktVal").textContent = mT.toFixed(1);
   if($("mktNeedle")) $("mktNeedle").style.left = Math.max(0.6, Math.min(99.4, mT)) + "%";
-  if($("mktStamp")) $("mktStamp").textContent = `${stamp} 收盘 · 12 标的`;
+  if($("mktStamp")) $("mktStamp").textContent = `${stamp} 收盘`;
 
   const z = zoneOf(mT);
   const read = mT <= 25 ? "冷 · 法则允许用闲钱分批布局"
