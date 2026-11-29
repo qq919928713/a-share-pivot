@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A股成交额 × 两只ETF · 拐点与实时监控</title>
 <meta name="theme-color" content="#F5F2EA">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <style>
 :root{
   --paper:#F5F2EA; --card:#FFFFFF; --ink:#16140F; --ink2:#5C564A; --ink3:#8C857A;
@@ -148,6 +150,45 @@ tr.det td{background:#FBF8F2;padding:16px 18px}
 .det-note{font-size:11px;color:var(--ink3);line-height:1.6;margin-top:8px}
 .loading{padding:40px;text-align:center;color:var(--ink3);font-size:13px}
 .loading b{color:var(--ink2)}
+
+/* ---------- 红利 · 银行 ---------- */
+.dv-row{display:grid;grid-template-columns:0.82fr 1.18fr;gap:16px;margin-bottom:16px;align-items:stretch}
+@media (max-width:1100px){.dv-row{grid-template-columns:1fr}}
+.mkt-big{display:flex;align-items:baseline;gap:10px;margin:2px 0 4px}
+.mkt-big .v{font-size:56px;font-weight:800;letter-spacing:-.045em;line-height:.95}
+.mkt-big .u{font-size:13px;color:var(--ink3);font-weight:600}
+.mkt-read{font-size:12.5px;color:var(--ink2);margin-bottom:16px}
+.mkt-read b{font-weight:750}
+.mkt-bar{position:relative;height:10px;border-radius:99px;overflow:visible;
+  background:linear-gradient(90deg,#2B6E5C 0 25%,#8FB5A3 25% 45%,#E2D7C1 45% 65%,#DBA096 65% 100%)}
+.mkt-bar i{position:absolute;top:-6px;width:4px;height:22px;border-radius:2px;background:var(--ink);
+  transform:translateX(-50%);box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .6s cubic-bezier(.2,.8,.2,1)}
+.mkt-ticks{position:relative;height:16px;margin-top:7px}
+.mkt-ticks span{position:absolute;font-size:10px;color:var(--ink3);transform:translateX(-50%)}
+.mkt-comp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line2)}
+.mkt-comp .c{font-size:10.5px;color:var(--ink3)}
+.mkt-comp .c b{display:block;font-size:17px;color:var(--ink);font-weight:750;letter-spacing:-.02em;margin-top:2px}
+.dv-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.dv-cards{grid-template-columns:1fr}}
+.dv-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column}
+.dv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dv-name{font-size:14.5px;font-weight:750;letter-spacing:-.01em}
+.dv-code{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.dv-t{display:flex;align-items:baseline;gap:6px;margin:12px 0 2px}
+.dv-t .v{font-size:38px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.dv-t .u{font-size:11px;color:var(--ink3)}
+.dv-sub{font-size:11px;color:var(--ink3)}
+.dv-act{margin-top:12px;padding-top:12px;border-top:1px solid var(--line2);font-size:15px;font-weight:800;letter-spacing:-.01em}
+.dv-why{font-size:11px;color:var(--ink3);margin-top:4px;line-height:1.55}
+.dv-plan{display:flex;gap:16px;margin-top:12px;font-size:11px;color:var(--ink3)}
+.dv-plan b{display:block;font-size:14px;color:var(--ink);font-weight:750;font-variant-numeric:tabular-nums}
+table.bankt td{vertical-align:middle}
+table.bankt .piv{font-size:10px;color:var(--ink3);margin-top:2px}
+.ord{font-weight:750;font-variant-numeric:tabular-nums}
+.ordg{font-size:10px;margin-left:3px;color:var(--ink3)}
+.wgt{display:inline-flex;align-items:center;gap:6px}
+.wgt .wb{width:34px;height:5px;border-radius:3px;background:#EDE7DA;overflow:hidden}
+.wgt .wb i{display:block;height:100%;background:var(--gold)}
 
 /* ---------- grid ---------- */
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
@@ -332,6 +373,7 @@ tbody tr:last-child td{border-bottom:0}
 
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="flow">成交额 · 拐点</button>
+    <button class="tab" data-tab="div">红利 · 银行</button>
     <button class="tab" data-tab="etf">21 行业 ETF · 温度</button>
     <button class="tab" data-tab="law">大霄法则 · 至高准则</button>
   </nav>
@@ -503,6 +545,45 @@ tbody tr:last-child td{border-bottom:0}
       </div>
       <div class="etf-tools" id="etfTools"></div>
       <div id="etfBody"><div class="loading">正在拉取 21 只 ETF 的日线…</div></div>
+    </section>
+  </div>
+
+  <div class="view" id="viewDiv" hidden>
+    <div class="dv-row">
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-t">蓝筹市场温度计</div>
+            <div class="card-s">2 只红利 ETF + 10 家银行合成</div>
+          </div>
+          <div class="card-s" id="mktStamp">—</div>
+        </div>
+        <div class="mkt-big"><span class="v num" id="mktVal">—</span><span class="u">/ 100</span></div>
+        <div class="mkt-read" id="mktRead">正在计算…</div>
+        <div class="mkt-bar"><i id="mktNeedle" style="left:0%"></i></div>
+        <div class="mkt-ticks">
+          <span style="left:0%">0 冷</span><span style="left:25%">25</span>
+          <span style="left:45%">45</span><span style="left:65%">65</span>
+          <span style="left:100%">100 热</span>
+        </div>
+        <div class="mkt-comp" id="mktComp"></div>
+      </section>
+
+      <section class="dv-cards" id="dvCards">
+        <div class="dv-card"><div class="loading" style="padding:24px 0">等待数据…</div></div>
+        <div class="dv-card"><div class="loading" style="padding:24px 0">等待数据…</div></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-hd">
+        <div>
+          <div class="card-t">十大银行 · 温度 · 拐点 · 挂单</div>
+          <div class="card-s">温度口径同 ETF 页 · 挂单买点 = 回踩 60 日均线（60 日线在现价上方就按现价挂，离现价超 10% 只挂到 −10%）· 温度 &gt; 65 时价格照给，仓位归零</div>
+        </div>
+        <div class="card-s" id="bankStamp">—</div>
+      </div>
+      <div id="bankBody"><div class="loading">正在拉取 10 家银行的日线…</div></div>
     </section>
   </div>
 
@@ -1306,7 +1387,7 @@ const ETF_ZONES = [
   {k:"r", max:65,  name:"合理区", act:"持有不追",        color:"#A8802F"},
   {k:"t", max:999, name:"地球顶", act:"摘苹果 · 止盈",   color:"#B23A2E"}
 ];
-const etfSec = c => (c[0] === "5" ? "1." : "0.") + c;
+const etfSec = c => (/^[569]/.test(c) ? "1." : "0.") + c;   // 沪市：5xxxxx / 6xxxxx / 9xxxxx；深市：0xxxxx / 1xxxxx / 3xxxxx
 const zoneOf = T => ETF_ZONES.find(z => T <= z.max);
 const pctRank = (arr, v) => { let n = 0; for(const x of arr) if(x <= v) n++; return n / arr.length * 100; };
 
@@ -1538,12 +1619,199 @@ async function pullEtfLive(){
   } catch(e){}
 }
 
+/* ---------------- 红利 · 银行（蓝筹专页） ---------------- */
+const DIVS = [
+  ["560700","央企红利50","央企红利50ETF"],
+  ["515450","红利低波50","红利低波50ETF"]
+];
+const BANKS = [
+  ["601288","农业银行"],["601398","工商银行"],["601939","建设银行"],["600036","招商银行"],
+  ["601328","交通银行"],["601658","邮储银行"],["601998","中信银行"],["601166","兴业银行"],
+  ["601988","中国银行"],["000001","平安银行"]
+];
+const DV = { loaded:false, busy:false, rows:[], banks:[], err:null };
+
+async function fetchBars(code, bars){
+  const days = Math.ceil(bars*1.55) + 90;
+  const beg = new Date(Date.now() - days*864e5).toISOString().slice(0,10).replace(/-/g,"");
+  const u = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${etfSec(code)}`
+    + `&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1`
+    + `&beg=${beg}&end=20500101&lmt=${bars}`;
+  for(let attempt = 0; attempt < 3; attempt++){
+    try {
+      const j = await (await fetch(u, {cache:"no-store"})).json();
+      const ks = (j && j.data && j.data.klines) || [];
+      if(ks.length) return ks.slice(-bars).map(s => { const a = s.split(","); return {d:a[0], c:+a[2], a:+a[6]}; });
+    } catch(e){}
+    await new Promise(r => setTimeout(r, 350 * (attempt + 1)));   // 被限流时退避重试
+  }
+  return [];
+}
+
+function dvCalc(row){
+  const cl = row.cl, n = cl.length;
+  const c = cl.map(x=>x.c), a = cl.map(x=>x.a);
+  const px = c[n-1];
+  const w = c.slice(-250), wa = a.slice(-250);
+  const V = pctRank(w, px);
+  const r20 = [];
+  for(let i=20;i<w.length;i++) r20.push(w[i]/w[i-20] - 1);
+  const S = pctRank(r20, w[w.length-1]/w[w.length-21] - 1);
+  const ma = [];
+  for(let i=19;i<wa.length;i++){ let s=0; for(let k=i-19;k<=i;k++) s += wa[k]; ma.push(s/20); }
+  const M = pctRank(ma, ma[ma.length-1]);
+  const T = 0.5*V + 0.3*S + 0.2*M;
+
+  const lo1 = Math.min(...w), lo3 = Math.min(...c);
+  const D1 = (px/lo1 - 1) * 100, D3 = (px/lo3 - 1) * 100;
+  const y1 = n > 250 ? (px/c[n-251] - 1) * 100 : (px/c[0] - 1) * 100;
+  const ma60 = c.slice(-60).reduce((x,y)=>x+y,0) / Math.min(60, n);
+  const cur = n > 1 ? (c[n-1]/c[n-2] - 1) * 100 : null;
+
+  const pv = detectPivots(cl.map(x=>x.d), c, 0.10);
+  const last = pv.length ? pv[pv.length-1] : null;
+  const piv = last ? `${last.type === "H" ? "阶段高点" : "阶段低点"} ${last.date.slice(5)} · 已过 ${n-1-last.idx} 日` : "—";
+
+  return {...row, px, V, S, M, T, D1, D3, lo1, lo3, y1, ma60, cur, z: zoneOf(T), piv,
+          D: D1, amt20: ma[ma.length-1]/1e8,
+          baby: D1 <= 10 ? "贴婴儿底" : D1 <= 25 ? "已离底部" : "已反弹"};
+}
+
+/* 挂单买点：取「60 日均线」与「近一年最低 × 1.10」里更容易先触发的那个，再夹到现价的 85%–99%
+   温度 >65 时仍给出价格，但仓位归零，含义是「跌到这里才重新考虑」 */
+/* 挂单买点 = 回踩 60 日均线。若 60 日线在现价上方（弱势），就按现价挂；
+   若 60 日线离现价超过 10%，则只挂到 -10%，不追那种「永远等不到」的价格。 */
+function orderPlan(r){
+  return Math.min(r.px * 0.99, Math.max(r.ma60, r.px * 0.90));
+}
+/* 建议仓位：温度每上一个区间降一档，>65 归零 */
+function weightOf(r){ return r.T <= 25 ? 0.40 : r.T <= 45 ? 0.30 : r.T <= 65 ? 0.15 : 0; }
+
+async function ensureDiv(force){
+  if(DV.busy) return;
+  if(DV.loaded && !force){ renderDiv(); return; }
+  DV.busy = true;
+  const box = $("bankBody");
+  if(box) box.innerHTML = `<div class="loading">正在拉取 10 家银行的日线… <b id="dvProg">0/12</b></div>`;
+  let done = 0, total = DIVS.length + BANKS.length;
+  const tick = () => { const p = $("dvProg"); if(p) p.textContent = (++done) + "/" + total; };
+  const jobs = [
+    ...DIVS.map(d => ({kind:"div", code:d[0], ind:d[1], name:d[2], bars:260})),
+    ...BANKS.map(b => ({kind:"bank", code:b[0], ind:"银行", name:b[1], bars:760}))
+  ];
+  const out = [];
+  const queue = jobs.slice();
+  const worker = async () => {
+    while(queue.length){
+      const j = queue.shift();
+      try {
+        const cl = await fetchBars(j.code, j.bars);
+        if(cl.length >= 120) out.push({...j, cl});
+      } catch(e){}
+      tick();
+      await new Promise(r => setTimeout(r, 120));
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if(out.length < 8){
+    DV.busy = false;
+    if(box) box.innerHTML = `<div class="loading">行情接口暂时不可用，稍后再试（<a href="javascript:location.reload()">重载</a>）</div>`;
+    return;
+  }
+  const calc = out.map(dvCalc);
+  DV.rows  = calc.filter(r => r.kind === "div")
+                 .sort((x,y) => DIVS.findIndex(d=>d[0]===x.code) - DIVS.findIndex(d=>d[0]===y.code));
+  DV.banks = calc.filter(r => r.kind === "bank")
+                 .sort((x,y) => BANKS.findIndex(b=>b[0]===x.code) - BANKS.findIndex(b=>b[0]===y.code));
+  DV.loaded = true; DV.busy = false;
+  renderDiv();
+}
+
+function renderDiv(){
+  if(!DV.loaded) return;
+  const all = [...DV.rows, ...DV.banks];
+  const avg = k => all.reduce((s,r)=>s+r[k],0) / all.length;
+  const mV = avg("V"), mS = avg("S"), mM = avg("M"), mT = avg("T");
+  const stamp = D.dates[D.dates.length-1];
+
+  if($("mktVal")) $("mktVal").textContent = mT.toFixed(1);
+  if($("mktNeedle")) $("mktNeedle").style.left = Math.max(0.6, Math.min(99.4, mT)) + "%";
+  if($("mktStamp")) $("mktStamp").textContent = `${stamp} 收盘 · 12 标的`;
+
+  const z = zoneOf(mT);
+  const read = mT <= 25 ? "冷 · 法则允许用闲钱分批布局"
+             : mT <= 45 ? "偏凉 · 可小仓分批，别追"
+             : mT <= 65 ? "中性 · 不动，捂股不下轿"
+             : "偏热 · 只减不加，摘熟苹果";
+  if($("mktRead")) $("mktRead").innerHTML = `<b style="color:${z.color}">${z.name}</b> · ${read}`;
+  if($("mktComp")) $("mktComp").innerHTML = `
+    <div class="c">价格分位<b>${mV.toFixed(0)}</b></div>
+    <div class="c">情绪（20 日动量）<b>${mS.toFixed(0)}</b></div>
+    <div class="c">资金（20 日均额）<b>${mM.toFixed(0)}</b></div>`;
+
+  // 两只红利 ETF
+  if($("dvCards")) $("dvCards").innerHTML = DV.rows.map(r => {
+    const act = lawAction(r, {skipLiquidity:true});
+    const ord = orderPlan(r), w = weightOf(r);
+    const thin = r.amt20 < 0.5;
+    const tone = (act.k === "buy" || act.k === "buy-weak") ? "#2B6E5C"
+               : (act.k === "sell" || act.k === "avoid") ? "#B23A2E" : "#A8802F";
+    return `<div class="dv-card">
+      <div class="dv-top">
+        <div><div class="dv-name">${r.name}</div><div class="dv-code">${r.code} · ${r.ind}</div></div>
+        <span class="zchip ${r.z.k}">${r.z.name}</span>
+      </div>
+      <div class="dv-t"><span class="v num">${r.T.toFixed(0)}</span><span class="u">/ 100 温度</span></div>
+      <div class="dv-sub">价格分位 ${r.V.toFixed(0)} · 距 1 年低点 +${r.D1.toFixed(1)}% · ${r.baby}</div>
+      <div class="dv-act" style="color:${tone}">${act.a}</div>
+      <div class="dv-why">${act.why}${thin ? ` · 日均额仅 ${r.amt20.toFixed(2)} 亿，只适合小单慢挂` : ""}</div>
+      <div class="dv-plan">
+        <div><b${r.T > 65 ? ' style="color:#8C857A"' : ""}>${ord.toFixed(3)}</b>挂单买点${r.T > 65 ? "（等回落）" : ""}</div>
+        <div><b>${(w*100).toFixed(0)}%</b>建议仓位</div>
+        <div><b>${r.px.toFixed(3)}</b>最新价</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  // 十大银行
+  if($("bankStamp")) $("bankStamp").textContent = `${stamp} 收盘 · 每家 750 日`;
+  const rows = DV.banks.map((r, i) => {
+    const act = lawAction(r);
+    const ord = orderPlan(r), w = weightOf(r);
+    const col = r.cur > 0 ? "var(--red)" : r.cur < 0 ? "var(--green)" : "var(--ink3)";
+    const tone = (act.k === "buy" || act.k === "buy-weak") ? "#2B6E5C"
+               : (act.k === "sell" || act.k === "avoid") ? "#B23A2E" : "#8C7A55";
+    return `<tr>
+      <td class="lft"><span class="ind">${r.name}</span><div class="piv">${r.code} · ${r.piv}</div></td>
+      <td class="num">${r.px.toFixed(2)}</td>
+      <td class="num" style="color:${col}">${r.cur == null ? "—" : (r.cur>0?"+":"") + r.cur.toFixed(2) + "%"}</td>
+      <td class="num" style="color:${r.y1>0?"var(--red)":r.y1<0?"var(--green)":"var(--ink3)"}">${(r.y1>0?"+":"") + r.y1.toFixed(1)}%</td>
+      <td class="num">${r.V.toFixed(0)}</td>
+      <td class="num">+${r.D1.toFixed(1)}%</td>
+      <td class="num">+${r.D3.toFixed(1)}%</td>
+      <td><div class="tcell"><div class="tbar"><i style="width:${r.T}%;background:${r.z.color}"></i></div><span class="tval">${r.T.toFixed(0)}</span></div></td>
+      <td><span class="zchip ${r.z.k}">${r.z.name}</span></td>
+      <td class="lft" style="color:${tone}">${act.a}</td>
+      <td class="num">${ord ? `<span class="ord"${r.T > 65 ? ' style="color:#9A948A"' : ""}>${ord.toFixed(2)}</span><span class="ordg">${((ord/r.px-1)*100).toFixed(1)}%</span>` : "—"}</td>
+      <td><span class="wgt"><span class="wb"><i style="width:${w*100}%"></i></span>${(w*100).toFixed(0)}%</span></td>
+    </tr>`;
+  }).join("");
+
+  if($("bankBody")) $("bankBody").innerHTML = `<table class="etft bankt">
+    <thead><tr>
+      <th class="lft">银行</th><th>最新价</th><th>当日</th><th>近 1 年</th>
+      <th>价格分位</th><th>距 1 年低点</th><th>距 3 年低点</th>
+      <th>温度</th><th>区间</th><th class="lft">操作建议</th><th>挂单买点</th><th>建议仓位</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 function switchTab(t){
-  ["flow","etf","law"].forEach(k => {
+  ["flow","div","etf","law"].forEach(k => {
     const v = $("view" + k.charAt(0).toUpperCase() + k.slice(1));
     if(v) v.hidden = (k !== t);
   });
   [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  if(t === "div") ensureDiv(false);
   if(t === "etf") ensureEtf(false);
   if(t === "law"){ renderLaw(); renderLawCheck(); if(!E.loaded && !E.busy) ensureEtf(false); }
   S.tab = t;
@@ -1649,7 +1917,8 @@ function renderLaw(){
 }
 
 /* 五道闸门：法则落到单只 ETF 上 */
-function lawGate(r){
+function lawGate(r, opts){
+  const skipLiq = !!(opts && opts.skipLiquidity);
   const g = [];
   g.push(r.amt20 >= 1
     ? {k:"g1", n:"好公司 · 龙头", st:"p", note:`行业规模第一，20 日均额 ${r.amt20.toFixed(1)} 亿`}
@@ -1662,7 +1931,7 @@ function lawGate(r){
 
   const bad = [];
   if(r.cl.length < 250) bad.push("上市不足一年（次新）");
-  if(r.amt20 < 0.5) bad.push(`日均额 ${r.amt20.toFixed(1)} 亿，流动性偏弱（小盘特征）`);
+  if(!skipLiq && r.amt20 < 0.5) bad.push(`日均额 ${r.amt20.toFixed(1)} 亿，流动性偏弱（小盘特征）`);
   if(r.y1 > 120 && r.V > 85) bad.push(`一年 ${r.y1>0?"+":""}${r.y1.toFixed(0)}% 且分位 ${r.V.toFixed(0)}，题材化`);
   g.push(bad.length
     ? {k:"g3", n:"黑五类", st:"f", note:bad.join("；")}
@@ -1675,8 +1944,8 @@ function lawGate(r){
   return g;
 }
 
-function lawAction(r){
-  const g = lawGate(r);
+function lawAction(r, opts){
+  const g = lawGate(r, opts);
   const fail = g.filter(x => x.st === "f").map(x => x.k);
   if(fail.includes("g3")) return {a:"远离 · 不参与", k:"avoid", why:"触及黑五类"};
   if(fail.includes("g2")) return r.T > 65
