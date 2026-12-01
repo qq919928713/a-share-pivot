@@ -205,6 +205,37 @@ table.bankt .piv{font-size:10px;color:var(--ink3);margin-top:2px}
 .mf .tier{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;font-size:10.5px;color:var(--ink3)}
 .mf .tier span{padding:2px 7px;border-radius:20px;background:#fff;border:1px solid #E7DFCD}
 
+/* 银行表：本月好价 / 100 份占比 / 日 K 展开 */
+.ord2{display:inline-block;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#2B6E5C}
+.ord2.sell{color:#B23A2E;display:block;margin-top:2px}
+.pctb{font-size:10px;color:var(--ink3);margin-top:3px}
+.pctb b{color:var(--gold);font-variant-numeric:tabular-nums}
+tr.brow{cursor:pointer}
+/* 拐点 hover 热区与提示 */
+.phit{pointer-events:all}
+#pivTip{position:fixed;z-index:99;pointer-events:none;background:#16140F;color:#F5F2EA;
+  font-size:11px;line-height:1.5;padding:5px 9px;border-radius:7px;white-space:nowrap;
+  opacity:0;transition:opacity .1s;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+#pivTip.on{opacity:1}tr.brow:hover td{background:#FCFAF3}
+td.det{padding:0!important;background:#FBFAF6}
+.det-in{padding:12px 16px 14px}
+.det-hd{display:flex;align-items:baseline;gap:10px;font-size:11.5px;color:var(--ink3);margin-bottom:8px}
+.det-hd b{color:var(--ink);font-size:13px}
+.det-hd .sp{margin-left:auto;display:flex;gap:12px}
+.tnote{margin-top:9px;font-size:10.5px;color:var(--ink3)}
+.tools{display:flex;align-items:center;gap:8px}
+.tools select{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid #E0D7C4;background:#fff;color:var(--ink)}
+
+/* 左右两条戒律：贴着视口边缘，半透明，不压正文 */
+.rail{position:fixed;top:50%;transform:translateY(-50%);z-index:0;pointer-events:none;user-select:none;
+  writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.62em;
+  font-size:15px;font-weight:800;color:rgba(22,20,15,.085);
+  font-family:"Noto Serif SC","Songti SC",serif}
+.rail.l{left:14px}
+.rail.r{right:14px;transform:translateY(-50%) rotate(180deg)}
+.rail b{color:rgba(168,128,47,.16)}
+@media (max-width:1240px){.rail{display:none}}
+
 /* ---------- grid ---------- */
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
 .c8{grid-column:span 8}.c4{grid-column:span 4}.c12{grid-column:span 12}.c6{grid-column:span 6}
@@ -371,6 +402,9 @@ tbody tr:last-child td{border-bottom:0}
 </style>
 </head>
 <body>
+<div class="rail l" aria-hidden="true">余钱好股</div>
+<div class="rail r" aria-hidden="true">不要满仓</div>
+<div id="pivTip"></div>
 <div class="shell">
 
   <header class="hd">
@@ -594,9 +628,17 @@ tbody tr:last-child td{border-bottom:0}
       <div class="card-hd">
         <div>
           <div class="card-t">十大银行 · 温度 · 股息率 · 本月操作</div>
-          <div class="card-s">温度口径同 ETF 页 · <b>法则二（月度定投）</b>：每月按「股息率 − 10 年国债」的利差买 0.5 / 0.75 / 1 / 1.5 / 2 份，跌破 60 日线或自 60 日高点回撤 ≥5% 再加 1 份 · 温度 &gt; 65 则暂停定投并按下表减仓 · 挂单价 = 回踩 60 日均线</div>
+          <div class="card-s">温度口径同 ETF 页 · <b>法则二（月度定投）</b>：每月按「股息率 − 10 年国债」的利差买 0.5 / 0.75 / 1 / 1.5 / 2 份，跌破 60 日线或自 60 日高点回撤 ≥5% 再加 1 份 · 过热不停止定投，只按阶梯减旧仓 · 本月好价取「上周五为止」的 60 日线与 20 日高低点，一周才动一次</div>
         </div>
-        <div class="card-s" id="bankStamp">—</div>
+        <div class="tools">
+          <select id="bankSort" title="排序方式">
+            <option value="temp">按温度排序</option>
+            <option value="chg">按今日涨跌幅</option>
+            <option value="yld">按股息率</option>
+            <option value="dist">按距 1 年低点</option>
+          </select>
+          <div class="card-s" id="bankStamp">—</div>
+        </div>
       </div>
       <div class="mf" id="mfNow">正在计算本月定投份数…</div>
       <div id="bankBody"><div class="loading">正在拉取 10 家银行的日线…</div></div>
@@ -795,6 +837,7 @@ function renderMain(){
     s += `<line x1="${x}" y1="${T}" x2="${x}" y2="${H-B}" stroke="${col}" stroke-width="1" stroke-dasharray="${p.provisional?"2 3":"3 3"}" opacity=".28"/>`;
     s += `<circle cx="${x}" cy="${y}" r="4.2" fill="#fff" stroke="${col}" stroke-width="2"/>`;
     if(p.provisional) s += `<circle cx="${x}" cy="${y}" r="7.5" fill="none" stroke="${col}" stroke-width="1" opacity=".35"/>`;
+    s += `<circle class="phit" cx="${x}" cy="${y}" r="13" fill="transparent" style="cursor:help" data-t="量能${p.type==="H"?"高点":"低点"} · ${p.date} · ${Math.round(p.value).toLocaleString("zh-CN")} 亿${p.provisional?"（待确认）":""}"/>`;
   });
   // labels for last 5 pivots
   const rowLast = [-1e9, -1e9, -1e9];
@@ -882,6 +925,7 @@ function renderEtf(){
       const x = X(i);
       s += `<circle cx="${x}" cy="${Y(v)}" r="4.6" fill="#fff" stroke="${col}" stroke-width="1.8"/>`;
       if(p.provisional) s += `<circle cx="${x}" cy="${Y(v)}" r="7.5" fill="none" stroke="${col}" stroke-width="1" opacity=".4"/>`;
+      s += `<circle class="phit" cx="${x}" cy="${Y(v)}" r="13" fill="transparent" style="cursor:help" data-t="${p.type==="H"?"价格高点":"价格低点"} · ${p.date} · ${v.toFixed(3)}"/>`;
     });
   });
   // end labels
@@ -988,13 +1032,15 @@ async function callJson(url){
 
 async function fetchBse(){
   if(Date.now() - S.bseAt < 55000 && S.bse) return S.bse;
-  let tot = 0;
+  let tot = 0, cnt = 0;
   for(let pn=1; pn<=4; pn++){
     const j = await callJson(`https://push2.eastmoney.com/api/qt/clist/get?pn=${pn}&pz=100&po=1&np=1&fltt=2&invt=2&fid=f3&fs=m:0+t:81+s:2048&fields=f12,f6`);
     const diff = (j.data && j.data.diff) || [];
-    diff.forEach(x=>{ if(typeof x.f6 === "number") tot += x.f6; });
+    diff.forEach(x=>{ if(typeof x.f6 === "number"){ tot += x.f6; cnt++; } });
     if(diff.length < 100) break;
   }
+  // 被限流时会静默返回空列表；条数太少就不能当成真值，宁可抛出去让上层估值
+  if(cnt < 200 || !(tot > 0)) throw new Error(`BSE 列表不完整（${cnt} 只）`);
   S.bse = tot/1e8; S.bseAt = Date.now();
   return S.bse;
 }
@@ -1008,16 +1054,24 @@ async function pull(force){
     const g = code => rows.find(x=>x.f12===code);
     const sh = g("000001"), sz = g("399106"), kc = g("588000"), bk = g("512800");
     if(!sh || !sz || !kc || !bk) throw new Error("字段缺失");
-    const bse = await fetchBse().catch(()=>S.bse||0);
+    const bseLive = await fetchBse().catch(()=>null);
+    // 北交所拿不到时，用上一日成交额按（沪+深）比例估一个——绝不能记成 0，
+    // 否则总额会凭空少掉 150–250 亿，图上还会断一截。
+    const n0 = D.dates.length - 1;
+    const prevHi = (D.sh[n0] + D.sz[n0]) || 0;
+    const bse = bseLive != null
+      ? bseLive
+      : (prevHi ? D.bse[n0] * ((sh.f6/1e8 + sz.f6/1e8) / prevHi) : D.bse[n0]);
     const ts = Math.max(sh.f124||0, sz.f124||0)*1000;
     const liveDate = ts ? ymd(new Date(ts)) : ymd(nowCST());
 
     S.live = {
-      total: sh.f6/1e8 + sz.f6/1e8 + (bse||0),
-      sh: sh.f6/1e8, sz: sz.f6/1e8, bse: bse||0,
+      total: sh.f6/1e8 + sz.f6/1e8 + bse,
+      sh: sh.f6/1e8, sz: sz.f6/1e8, bse,
       kc: kc.f2, kcPct: kc.f3, bank: bk.f2, bankPct: bk.f3,
       date: liveDate,
-      isToday: liveDate === ymd(nowCST())
+      isToday: liveDate === ymd(nowCST()),
+      bseEst: bseLive == null
     };
     applyLive();
     $("liveTime").textContent = new Date().toLocaleTimeString("zh-CN",{hour12:false});
@@ -1029,9 +1083,12 @@ async function pull(force){
 function applyLive(){
   const L = S.live; if(!L) return;
   const n = D.dates.length, last = D.dates[n-1];
+  const okNum = v => typeof v === "number" && isFinite(v);
+  if(!okNum(L.total) || !okNum(L.kc) || !okNum(L.bank)) return;
+  const bse = okNum(L.bse) && L.bse > 0 ? L.bse : D.bse[n-1];
   if(last === L.date){
     D.total[n-1] = +L.total.toFixed(2);
-    D.sh[n-1] = +L.sh.toFixed(2); D.sz[n-1] = +L.sz.toFixed(2); D.bse[n-1] = +L.bse.toFixed(2);
+    D.sh[n-1] = +L.sh.toFixed(2); D.sz[n-1] = +L.sz.toFixed(2); D.bse[n-1] = +bse.toFixed(2);
     D.kc[n-1] = +L.kc.toFixed(3); D.bank[n-1] = +L.bank.toFixed(3);
     D.kc_pct[n-1] = +L.kcPct.toFixed(2); D.bank_pct[n-1] = +L.bankPct.toFixed(2);
     D.kc_norm[n-1] = +(L.kc/(D.kcBase||D.kc[D.kcStart||0])*100).toFixed(2);
@@ -1044,7 +1101,7 @@ function applyLive(){
     const a = Math.max(0, D.total.length-19);
     const ma = D.total.slice(a).reduce((x,y)=>x+y,0)/D.total.slice(a).length;
     D.dates.push(L.date); D.total.push(+L.total.toFixed(2));
-    D.sh.push(+L.sh.toFixed(2)); D.sz.push(+L.sz.toFixed(2)); D.bse.push(+L.bse.toFixed(2));
+    D.sh.push(+L.sh.toFixed(2)); D.sz.push(+L.sz.toFixed(2)); D.bse.push(+bse.toFixed(2));
     D.kc.push(+L.kc.toFixed(3)); D.bank.push(+L.bank.toFixed(3));
     D.kc_pct.push(+L.kcPct.toFixed(2)); D.bank_pct.push(+L.bankPct.toFixed(2));
     D.kc_norm.push(+(L.kc/(D.kcBase||D.kc[D.kcStart||0])*100).toFixed(2));
@@ -1710,7 +1767,10 @@ async function fetchBars(code, bars){
     try {
       const j = await (await fetch(u, {cache:"no-store"})).json();
       const ks = (j && j.data && j.data.klines) || [];
-      if(ks.length) return ks.slice(-bars).map(s => { const a = s.split(","); return {d:a[0], c:+a[2], a:+a[6]}; });
+      if(ks.length) return ks.slice(-bars).map(s => {
+        const a = s.split(",");
+        return {d:a[0], o:+a[1], c:+a[2], h:+a[3], l:+a[4], a:+a[6]};
+      });
     } catch(e){}
     await new Promise(r => setTimeout(r, 350 * (attempt + 1)));   // 被限流时退避重试
   }
@@ -1747,7 +1807,7 @@ function dvCalc(row){
   if(row.kind === "div") yieldPct = MANY[row.code] != null ? +MANY[row.code] : null;
   else if(dps != null) yieldPct = dps / px * 100;
 
-  return {...row, px, V, S, M, T, D1, D3, lo1, lo3, y1, ma60, cur, z: zoneOf(T), piv, pi,
+  return {...row, px, V, S, M, T, D1, D3, lo1, lo3, y1, ma60, cur, z: zoneOf(T), piv, pi, pv,
           D: D1, amt20: ma[ma.length-1]/1e8, dps, yield: yieldPct,
           spread: yieldPct != null ? yieldPct - CN10Y : null,
           baby: D1 <= 10 ? "贴婴儿底" : D1 <= 25 ? "已离底部" : "已反弹"};
@@ -1759,6 +1819,74 @@ function dvCalc(row){
    若 60 日线离现价超过 10%，则只挂到 -10%，不追那种「永远等不到」的价格。 */
 function orderPlan(r){
   return Math.min(r.px * 0.99, Math.max(r.ma60, r.px * 0.90));
+}
+
+/* ---------- 本月好价（买/卖） ----------
+   每天跟着现价挪的挂单价是没用的：价格永远贴着它走，永远成交不了。
+   所以只用「60 日均线 + 近 20 根的高低点」这两样慢变量，定价一周才动一次。
+   买价：回到 60 日线附近，或跌到近 20 日最低上方 3% —— 取更容易先到的那个；
+   卖价：60 日线上方 12%，或近 20 日最高下方 2% —— 取更容易先到的那个。
+   中间那段就是做 T 的空间。 */
+function monthPrice(r){
+  const cl = r.cl, n = cl.length;
+  // 用「上周五为止」的结构位定价：20 日最高/最低与均线都跳过最近 5 根，
+  // 这样这组价格一周才动一次，不会追着今天的收盘价跑。
+  const end = Math.max(10, n - 5);
+  const seg = cl.slice(Math.max(0, end - 20), end);
+  const lo20 = Math.min(...seg.map(x => x.l ?? x.c));
+  const hi20 = Math.max(...seg.map(x => x.h ?? x.c));
+  const maA = seg.reduce((s, x) => s + x.c, 0) / seg.length;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const buy = clamp(Math.max(r.ma60, lo20 * 1.02), r.px * 0.92, r.px * 0.995);
+  const sell = clamp(Math.min(hi20 * 1.005, maA * 1.10), r.px * 1.015, r.px * 1.08);
+  return {buy, sell, lo20, hi20,
+          buyPct: (buy / r.px - 1) * 100, sellPct: (sell / r.px - 1) * 100};
+}
+/* 100 份预算里，这一家占几份（份数 ÷ 当月合计 × 100） */
+function dvPct(row, total){
+  const n = monthShares(row).n;
+  return total ? n / total * 100 : 0;
+}
+
+/* 日 K 线（点击展开）：蜡烛 + 成交量 + 量能拐点 */
+function klineSvg(cl, piv, w, h){
+  const n = cl.length, L = 44, R = 12, T = 12, B = 26, VH = 46;
+  const W = w, H = h, base = H - B - VH;
+  const lo = Math.min(...cl.map(x=>x.l ?? x.c)), hi = Math.max(...cl.map(x=>x.h ?? x.c));
+  const y = v => T + (1 - (v - lo) / (hi - lo || 1)) * (base - T);
+  const bw = Math.max(1.4, (W - L - R) / n * 0.62);
+  const X = i => L + (i + 0.5) * (W - L - R) / n;
+  const maxA = Math.max(...cl.map(x=>x.a || 0)) || 1;
+  let s = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  // 网格
+  for(let k=0;k<=4;k++){
+    const v = lo + (hi-lo)*k/4, yy = y(v);
+    s += `<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#EFE9DC"/>`;
+    s += `<text x="${L-8}" y="${yy+3.5}" text-anchor="end" font-size="10" fill="#9A9384">${v.toFixed(2)}</text>`;
+  }
+  // 蜡烛
+  cl.forEach((b, i) => {
+    const up = b.c >= b.o, col = up ? "#B23A2E" : "#2B6E5C";
+    const x = X(i);
+    s += `<line x1="${x}" y1="${y(b.h)}" x2="${x}" y2="${y(b.l)}" stroke="${col}" stroke-width="1"/>`;
+    s += `<rect x="${x-bw/2}" y="${Math.min(y(b.o),y(b.c))}" width="${bw}" height="${Math.max(1,Math.abs(y(b.c)-y(b.o)))}" fill="${col}"/>`;
+    const vh = (b.a||0) / maxA * VH;
+    s += `<rect x="${x-bw/2}" y="${H-B-vh}" width="${bw}" height="${vh}" fill="${col}" opacity=".28"/>`;
+  });
+  s += `<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#E4DCCB"/>`;
+  // 量能拐点
+  (piv||[]).forEach(p => {
+    const i = p.idx, b = cl[i]; if(!b) return;
+    const x = X(i), up = p.type === "H";
+    const yy = up ? y(b.h ?? b.c) - 9 : y(b.l ?? b.c) + 9;
+    s += `<circle cx="${x}" cy="${yy}" r="3.4" fill="${up ? "#B23A2E" : "#2B6E5C"}" opacity=".9"/>`;
+    s += `<text x="${x}" y="${up ? yy - 6 : yy + 12}" text-anchor="middle" font-size="9.5" font-weight="700"
+            fill="${up ? "#B23A2E" : "#2B6E5C"}">${up ? "H" : "L"}</text>`;
+  });
+  s += `<text x="${L}" y="${H-8}" font-size="10" fill="#9A9384">${cl[0].d}</text>`;
+  s += `<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#9A9384">${cl[n-1].d}</text>`;
+  s += `<text x="${W-R}" y="${H-B-VH-6}" text-anchor="end" font-size="9.5" fill="#B8B0A0">成交量</text>`;
+  return s + "</svg>";
 }
 /* 仓位上限：温度每上一个区间降一档，>65 归零 */
 function weightOf(r){ return r.T <= 25 ? 0.40 : r.T <= 45 ? 0.30 : r.T <= 65 ? 0.15 : 0; }
@@ -1875,14 +2003,23 @@ function renderDiv(){
 
   // 十大银行
   if($("bankStamp")) $("bankStamp").textContent = `${stamp} 收盘 · 每家 750 日`;
-  const rows = DV.banks.map(r => {
+  const totShares = DV.banks.reduce((s,r) => s + monthShares(r).n, 0);
+  const order = $("bankSort") ? $("bankSort").value : "temp";
+  const sorted = DV.banks.slice().sort((a,b) => {
+    if(order === "chg")  return (b.cur||0) - (a.cur||0);
+    if(order === "yld")  return (b.yield||0) - (a.yield||0);
+    if(order === "dist") return a.D1 - b.D1;
+    return b.T - a.T;
+  });
+  const rows = sorted.map(r => {
     const act = dvAction(r);
-    const ord = orderPlan(r), w = weightOf(r);
+    const mp = monthPrice(r), w = weightOf(r);
+    const pct = dvPct(r, totShares);
     const col = r.cur > 0 ? "var(--red)" : r.cur < 0 ? "var(--green)" : "var(--ink3)";
     const tone = act.k === "buy" ? "#2B6E5C" : act.k === "sell" ? "#B23A2E" : "#8C7A55";
     const yv = r.yield == null ? "—" : r.yield.toFixed(2) + "%";
     const sp = r.spread == null ? "" : `<span class="pd">${r.spread >= 0 ? "+" : ""}${r.spread.toFixed(2)}</span>`;
-    return `<tr>
+    return `<tr class="brow" data-code="${r.code}">
       <td class="lft">
         <span class="ind">${r.name}</span><span class="ec"> ${r.code}</span>
         <div class="piv">${r.pi.hi}</div>
@@ -1896,8 +2033,14 @@ function renderDiv(){
       <td class="num"><span class="dyv">${yv}</span>${sp}</td>
       <td><div class="tcell"><div class="tbar"><i style="width:${r.T}%;background:${r.z.color}"></i></div><span class="tval">${r.T.toFixed(0)}</span></div></td>
       <td><span class="zchip ${r.z.k}">${r.z.name}</span></td>
-      <td class="lft" style="color:${tone}"><b>${act.txt}</b><div class="piv">${act.sell ? `本月定投 ${act.buy} 份` : act.sub}</div></td>
-      <td class="num"><span class="ord"${r.T > 65 ? ' style="color:#9A948A"' : ""}>${ord.toFixed(2)}</span><span class="ordg">${((ord/r.px-1)*100).toFixed(1)}%</span></td>
+      <td class="lft" style="color:${tone}"><b>${act.txt}</b>
+        <div class="piv">${act.sell ? `定投 ${(act.buy*100).toFixed(0)} 股（${act.buy} 份）` : act.sub}</div>
+        <div class="pctb">占本月 <b>${pct.toFixed(1)}%</b></div>
+      </td>
+      <td class="num">
+        <span class="ord2">买 ${mp.buy.toFixed(2)}</span><span class="ordg">${mp.buyPct.toFixed(1)}%</span>
+        <span class="ord2 sell">卖 ${mp.sell.toFixed(2)}</span><span class="ordg">+${mp.sellPct.toFixed(1)}%</span>
+      </td>
       <td><span class="wgt"><span class="wb"><i style="width:${w*100}%"></i></span>${(w*100).toFixed(0)}%</span></td>
     </tr>`;
   }).join("");
@@ -1906,8 +2049,9 @@ function renderDiv(){
     <thead><tr>
       <th class="lft">银行 · 阶段高低点</th><th>最新价</th><th>当日</th><th>近 1 年</th>
       <th>价格分位</th><th>距低点<span class="pd"> 1y/3y</span></th><th>股息率<span class="pd"> /利差</span></th>
-      <th>温度</th><th>区间</th><th class="lft">本月操作</th><th>挂单 / 仓位</th>
-    </tr></thead><tbody>${rows}</tbody></table>`;
+      <th>温度</th><th>区间</th><th class="lft">本月操作</th><th>本月好价<span class="pd"> 买/卖</span></th><th>仓位上限</th>
+    </tr></thead><tbody>${rows}</tbody></table>
+    <div class="tnote">点任意一行看日 K 线（含量能拐点）· 本月好价只随 60 日均线和 20 日高低点移动，一周才动一次，不会追着今天跑</div>`;
 
   // 月度定投汇总（法则二）：定投永不停止，减仓另算
   if($("mfNow")){
@@ -1916,9 +2060,9 @@ function renderDiv(){
     const tier = [
       ["≥4pp", "2 份"], ["3–4pp", "1.5 份"], ["2–3pp", "1 份"], ["1–2pp", "0.75 份"], ["<1pp", "0.5 份"]
     ].map(([a,b]) => `<span>${a} → ${b}</span>`).join("");
-    $("mfNow").innerHTML = `<span class="mf-t">本月 10 家合计定投 <b>${tot.toFixed(2)} 份</b>`
+    $("mfNow").innerHTML = `<span class="mf-t">本月合计 <b>${tot.toFixed(2)} 份</b> = <b>${Math.round(tot*100).toLocaleString("zh-CN")} 股</b>（1 份 = 100 股 = 1 手）`
       + (cut ? ` · 其中 <b>${cut}</b> 家过热，另按比例减旧仓` : "")
-      + `</span><span class="tier">${tier}</span>`;
+      + ` · 各行「占本月 %」× 你的月预算 = 这一家买多少钱</span><span class="tier">${tier}</span>`;
   }
 }
 
@@ -1930,6 +2074,50 @@ document.addEventListener("change", e => {
   if(v === "") delete MANY[code]; else MANY[code] = +v;
   lsSet("dsh_many", MANY);
   if(DV.loaded) ensureDiv(true);
+});
+
+/* 拐点 hover 提示 */
+document.addEventListener("mousemove", e => {
+  const tip = $("pivTip"); if(!tip) return;
+  const t = e.target.closest && e.target.closest(".phit");
+  if(!t){ tip.classList.remove("on"); return; }
+  tip.textContent = t.dataset.t;
+  tip.classList.add("on");
+  const w = tip.offsetWidth || 120;
+  tip.style.left = Math.min(window.innerWidth - w - 10, e.clientX + 14) + "px";
+  tip.style.top  = (e.clientY - 34) + "px";
+});
+
+/* 排序 */
+document.addEventListener("change", e => {
+  if(e.target && e.target.id === "bankSort" && DV.loaded) renderDiv();
+});
+
+/* 点行展开日 K */
+document.addEventListener("click", e => {
+  const tr = e.target.closest && e.target.closest("tr.brow");
+  if(!tr) return;
+  const next = tr.nextElementSibling;
+  if(next && next.classList.contains("det")){ next.remove(); return; }
+  const r = DV.banks.find(x => x.code === tr.dataset.code);
+  if(!r) return;
+  const span = Math.min(120, r.cl.length);
+  const off = r.cl.length - span;
+  const piv = (r.pv || []).filter(p => p.idx >= off).map(p => ({type:p.type, idx:p.idx - off}));
+  const svg = klineSvg(r.cl.slice(-span), piv, 1180, 262);
+  const tr2 = document.createElement("tr");
+  tr2.className = "det";
+  tr2.innerHTML = `<td class="det" colspan="12"><div class="det-in">
+    <div class="det-hd"><b>${r.name}</b><span>${r.code} · 近 120 个交易日</span>
+      <span class="sp">
+        <span>60 日线 ${r.ma60.toFixed(2)}</span>
+        <span>本月买 ${monthPrice(r).buy.toFixed(2)}</span>
+        <span>本月卖 ${monthPrice(r).sell.toFixed(2)}</span>
+        <span>量能拐点 ${piv.length} 个（近 120 日）</span>
+      </span></div>
+    ${svg}
+  </div></td>`;
+  tr.after(tr2);
 });
 
 function switchTab(t){
