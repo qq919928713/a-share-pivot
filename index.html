@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -223,7 +223,7 @@ td.det{padding:0!important;background:#FBFAF6}
 .det-hd b{color:var(--ink);font-size:13px}
 .det-hd .sp{margin-left:auto;display:flex;gap:12px}
 .tnote{margin-top:9px;font-size:10.5px;color:var(--ink3)}
-.tools{display:flex;align-items:center;gap:8px}
+.tools{display:flex;align-items:center;gap:8px}.tools .card-s{white-space:nowrap;margin:0}
 .tools select{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid #E0D7C4;background:#fff;color:var(--ink)}
 
 /* 左右两条戒律：贴着视口边缘，半透明，不压正文 */
@@ -402,9 +402,31 @@ tbody tr:last-child td{border-bottom:0}
 </style>
 </head>
 <body>
+<script>
+/* 断流保护：整页只有一个 HTML 文件，网络差的时候可能只下载到一半，
+   脚本解析失败 → 页面永远停在「加载中」。这里独立计时，超时就给一个重试入口。 */
+setTimeout(function(){
+  if(window.__BOOTED) return;
+  var el = document.getElementById("bootFail");
+  if(el) el.style.display = "flex";
+}, 9000);
+</script>
 <div class="rail l" aria-hidden="true">余钱好股</div>
 <div class="rail r" aria-hidden="true">不要满仓</div>
 <div id="pivTip"></div>
+<div id="bootFail" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(245,242,234,.94);
+  align-items:center;justify-content:center;backdrop-filter:blur(3px)">
+  <div style="max-width:420px;background:#fff;border:1px solid #E7DFCD;border-radius:16px;
+    padding:26px 28px;box-shadow:0 18px 50px rgba(22,20,15,.12);text-align:center">
+    <div style="font-size:11px;letter-spacing:.22em;color:#A8802F;font-weight:700">LOAD INTERRUPTED</div>
+    <div style="font-size:17px;font-weight:800;margin:8px 0 6px">页面没下载完整</div>
+    <div style="font-size:12.5px;line-height:1.7;color:#5A554B">
+      这个页面是单文件（约 370 KB），网络抖动时可能只收到一半，<br>脚本就断了。点下面按钮重新加载一次即可。
+    </div>
+    <button onclick="location.reload()" style="margin-top:16px;padding:9px 22px;border:0;border-radius:9px;
+      background:#16140F;color:#F5F2EA;font:inherit;font-weight:700;cursor:pointer">重新加载</button>
+  </div>
+</div>
 <div class="shell">
 
   <header class="hd">
@@ -2002,7 +2024,7 @@ function renderDiv(){
   }).join("");
 
   // 十大银行
-  if($("bankStamp")) $("bankStamp").textContent = `${stamp} 收盘 · 每家 750 日`;
+  if($("bankStamp")) $("bankStamp").textContent = `${stamp} · 750 日`;
   const totShares = DV.banks.reduce((s,r) => s + monthShares(r).n, 0);
   const order = $("bankSort") ? $("bankSort").value : "temp";
   const sorted = DV.banks.slice().sort((a,b) => {
@@ -2338,6 +2360,7 @@ function renderAll(){
   renderAdvice();
   renderMain(); renderEtf(); renderLatest(); renderTable();
 }
+window.__BOOTED = true;
 renderAll();
 renderStatus();
 (async ()=>{
