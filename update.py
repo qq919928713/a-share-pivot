@@ -33,17 +33,31 @@ UA = {
 
 
 # ---------------------------------------------------------------- helpers
-def fetch_json(url, tries=3, wait=3):
+# 东财有几个等价的镜像域名。GitHub 的 runner 在 Azure 上，偶尔会被掐连接，
+# 换一个 host 通常就通了 —— 所以失败时不放弃，先轮换域名再退避重试。
+HOSTS = ["push2.eastmoney.com", "82.push2.eastmoney.com", "push2delay.eastmoney.com"]
+HIS_HOSTS = ["push2his.eastmoney.com", "push2his.eastmoney.com.eastmoney.com"]
+
+
+def _swap_host(url, attempt):
+    """轮换等价域名：push2 家族换 push2 镜像，push2his 只用自己（没有已验证的镜像）。"""
+    hosts = HIS_HOSTS if "push2his" in url else HOSTS
+    return url.replace("https://" + url.split("//")[1].split("/")[0] + "/",
+                       "https://" + hosts[attempt % len(hosts)] + "/")
+
+
+def fetch_json(url, tries=6, wait=3):
     last = None
     for attempt in range(tries):
+        target = url if attempt == 0 else _swap_host(url, attempt)
         try:
-            req = urllib.request.Request(url, headers=UA)
+            req = urllib.request.Request(target, headers=UA)
             with urllib.request.urlopen(req, timeout=25) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001 - retry on anything network-ish
             last = exc
             if attempt + 1 < tries:
-                time.sleep(wait)
+                time.sleep(wait * (attempt + 1))
     raise RuntimeError(f"GET failed: {url} ({last})")
 
 
@@ -82,33 +96,40 @@ def fetch_quotes():
 
 
 def fetch_bse():
-    """Sum today's turnover (yuan) of every Beijing Stock Exchange listing."""
+    """Sum today's turnover (yuan) of every Beijing Stock Exchange listing.
+    北交所只是『沪+深』之外的第三块，占比通常 1% 上下。拿不到时不要让整个任务挂掉，
+    先返回 None，由调用方按 (沪+深) 的日周转比例估一个，并在日志里留痕。"""
     total, count = 0.0, 0
-    for page in range(1, 6):
-        url = ("https://push2.eastmoney.com/api/qt/clist/get"
-               f"?pn={page}&pz=100&po=1&np=1&fltt=2&invt=2&fid=f3"
-               "&fs=m:0+t:81+s:2048&fields=f12,f6")
-        data = fetch_json(url).get("data") or {}
-        rows = data.get("diff") or []
-        if isinstance(rows, dict):
-            rows = list(rows.values())
-        if not rows:
-            break
-        for row in rows:
-            code = str(row.get("f12") or "")
-            if not code.startswith("920"):
-                continue
-            try:
-                amount = float(row.get("f6"))
-            except (TypeError, ValueError):
-                continue  # suspended names come back as "-"
-            total += amount
-            count += 1
-        if len(rows) < 100:
-            break
-        time.sleep(0.4)
+    try:
+        for page in range(1, 6):
+            url = ("https://push2.eastmoney.com/api/qt/clist/get"
+                   f"?pn={page}&pz=100&po=1&np=1&fltt=2&invt=2&fid=f3"
+                   "&fs=m:0+t:81+s:2048&fields=f12,f6")
+            data = fetch_json(url, tries=4).get("data") or {}
+            rows = data.get("diff") or []
+            if isinstance(rows, dict):
+                rows = list(rows.values())
+            if not rows:
+                break
+            for row in rows:
+                code = str(row.get("f12") or "")
+                if not code.startswith("920"):
+                    continue
+                try:
+                    amount = float(row.get("f6"))
+                except (TypeError, ValueError):
+                    continue  # suspended names come back as "-"
+                total += amount
+                count += 1
+            if len(rows) < 100:
+                break
+            time.sleep(0.4)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! BSE list unavailable ({exc}); will estimate instead", flush=True)
+        return None, 0
     if count == 0:
-        raise RuntimeError("BSE list returned no rows")
+        print("  ! BSE list returned no rows; will estimate instead", flush=True)
+        return None, 0
     return total, count
 
 
@@ -118,7 +139,7 @@ def fetch_kline(secid, beg, end):
            f"?secid={secid}&fields1=f1,f2,f3,f4,f5,f6"
            "&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1"
            f"&beg={beg}&end={end}")
-    data = fetch_json(url, tries=1).get("data") or {}
+    data = fetch_json(url, tries=5, wait=4).get("data") or {}
     rows = []
     for line in data.get("klines") or []:
         p = line.split(",")
@@ -218,11 +239,31 @@ def nearest_match(p, candidates):
     return min(same, key=lambda x: (abs(x["idx"] - p["idx"]), x["idx"]))
 
 
+def _first_idx(arr):
+    for i, v in enumerate(arr):
+        if v is not None:
+            return i
+    return None
+
+
+def _detect(dates, prices, threshold):
+    """ETF 在上市前是 None：只在有效区间找拐点，再把 idx 偏移回全局坐标。"""
+    off = _first_idx(prices)
+    if off is None:
+        return []
+    if off == 0:
+        return detect_pivots(dates, prices, threshold)
+    found = detect_pivots(dates[off:], prices[off:], threshold)
+    for p in found:
+        p["idx"] = p["idx"] + off
+    return found
+
+
 def rebuild_pivots(dates, total, kc_price, bank_price):
     n = len(dates)
     turnover = detect_pivots(dates, total, 0.40)
-    kc_pivots = detect_pivots(dates, kc_price, 0.10)
-    bank_pivots = detect_pivots(dates, bank_price, 0.08)
+    kc_pivots = _detect(dates, kc_price, 0.10)
+    bank_pivots = _detect(dates, bank_price, 0.08)
 
     for p in turnover:
         p["chg20_before"] = pct(total[p["idx"]], total[p["idx"] - 20]) if p["idx"] >= 20 else None
@@ -318,6 +359,25 @@ def save_page(html, pos, end, D):
         f.write(html[:pos] + blob + html[end:])
 
 
+def _base(D, key, start_key):
+    """归一化基准：优先用 baked 的 Base 字段，回退到首个非空收盘价。"""
+    b = D.get("kcBase" if key == "kc" else "bankBase")
+    if b:
+        return float(b)
+    for v in D[key]:
+        if v is not None:
+            return float(v)
+    raise SystemExit(f"no price data for {key}")
+
+
+def BASE_KC(D):
+    return _base(D, "kc", "kcStart")
+
+
+def BASE_BK(D):
+    return _base(D, "bank", "bankStart")
+
+
 def add_bar(D, date, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct):
     D["dates"].append(date)
     D["sh"].append(r2(sh))
@@ -328,8 +388,8 @@ def add_bar(D, date, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct):
     D["bank"].append(r3(bank_close))
     D["kc_pct"].append(r2(kc_pct))
     D["bank_pct"].append(r2(bank_pct))
-    D["kc_norm"].append(r2(kc_close / D["kc"][0] * 100.0))
-    D["bank_norm"].append(r2(bank_close / D["bank"][0] * 100.0))
+    D["kc_norm"].append(r2(kc_close / BASE_KC(D) * 100.0))
+    D["bank_norm"].append(r2(bank_close / BASE_BK(D) * 100.0))
 
 
 def overwrite_last(D, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct):
@@ -341,8 +401,8 @@ def overwrite_last(D, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct):
     D["bank"][-1] = r3(bank_close)
     D["kc_pct"][-1] = r2(kc_pct)
     D["bank_pct"][-1] = r2(bank_pct)
-    D["kc_norm"][-1] = r2(kc_close / D["kc"][0] * 100.0)
-    D["bank_norm"][-1] = r2(bank_close / D["bank"][0] * 100.0)
+    D["kc_norm"][-1] = r2(kc_close / BASE_KC(D) * 100.0)
+    D["bank_norm"][-1] = r2(bank_close / BASE_BK(D) * 100.0)
 
 
 def main():
@@ -368,15 +428,21 @@ def main():
 
     sh = float(idx["f6"]) / 1e8
     sz = float(quotes["399106"]["f6"]) / 1e8
-    bse, bse_count = fetch_bse()
-    bse = bse / 1e8
+    bse_raw, bse_count = fetch_bse()
+    if bse_raw is None:
+        # 用上一交易日的北交所成交额，按 (沪+深) 当日的比例缩放估一个
+        prev_hi = (D["sh"][-1] + D["sz"][-1]) if D["sh"] else 0
+        bse = D["bse"][-1] * ((sh + sz) / prev_hi) if prev_hi else D["bse"][-1]
+        print(f"  ~ BSE estimated at {bse:.2f} 亿 (no list available)")
+    else:
+        bse = bse_raw / 1e8
     kc_close, kc_pct = float(etf_kc["f2"]), float(etf_kc["f3"])
     bank_close, bank_pct = float(etf_bank["f2"]), float(etf_bank["f3"])
     print(f"{bar_date}: sh={sh:.2f} sz={sz:.2f} bse={bse:.2f} kc={kc_close} bank={bank_close}")
 
     filled = 0
+    sh_map = {}
     if bar_date > last:
-        gap = [d for d in [last] if False]
         # heal a gap by pulling daily bars, then append today's quote
         try:
             lookback = (datetime.strptime(bar_date, "%Y-%m-%d") - timedelta(days=20)).strftime("%Y%m%d")
@@ -407,13 +473,29 @@ def main():
                 _ = prev_total
         except Exception as exc:  # noqa: BLE001 - gap healing is best effort
             print(f"gap heal skipped: {exc}")
+        # 基准日和今天之间如果还隔着交易日而日线补不回来，就宁可今天不写，
+        # 也不要给时间序列插一个洞（页面自己会在浏览器里补这一段）。
+        if not sh_map:
+            lo = datetime.strptime(last, "%Y-%m-%d").date()
+            hi = datetime.strptime(bar_date, "%Y-%m-%d").date()
+            cur, missing = lo + timedelta(days=1), 0
+            while cur < hi:
+                if cur.weekday() < 5:
+                    missing += 1
+                cur += timedelta(days=1)
+        else:
+            missing = len([d for d in sh_map if last < d < bar_date])
+        if missing:
+            print(f"  ! cannot bridge {last} -> {bar_date} ({missing} session(s)); baseline left untouched")
+            return 0
         add_bar(D, bar_date, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct)
     else:
         overwrite_last(D, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct)
 
     total = [float(x) for x in D["total"]]
-    kc_price = [float(x) for x in D["kc"]]
-    bank_price = [float(x) for x in D["bank"]]
+    # ETF 上市前是 None（2015 年起的完整历史才需要处理），保留 None 交给 _detect 切片
+    kc_price = [None if x is None else float(x) for x in D["kc"]]
+    bank_price = [None if x is None else float(x) for x in D["bank"]]
     ma20 = recompute_ma20(total)
     D["ma20"] = [r2(x) for x in ma20]
     D["pivots"], D["kc_pivots"], D["bank_pivots"] = rebuild_pivots(
