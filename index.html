@@ -410,7 +410,12 @@ tbody tr:last-child td{border-bottom:0}
   var KEY = "dsh_data_v1";
   function fail(){ var el = document.getElementById("bootFail"); if(el) el.style.display = "flex"; }
   function hide(){ var el = document.getElementById("bootFail"); if(el) el.style.display = "none"; }
-  function start(D, cached){
+  function start(D, cached, tries){
+    // 这段脚本在 <body> 开头就执行，此时主脚本里的 __boot 可能还没解析到
+    if(typeof window.__boot !== "function"){
+      if((tries || 0) < 60){ setTimeout(function(){ start(D, cached, (tries || 0) + 1); }, 50); return; }
+      fail(); return;
+    }
     window.__D = D;
     try{
       window.__boot();
@@ -428,7 +433,7 @@ tbody tr:last-child td{border-bottom:0}
   }
   function net(n){
     var s = document.createElement("script");
-    s.src = "data.js?v=" + (window.__DATA_V || "1") + "&try=" + n;
+    s.src = "data.js?v=" + ("cdf544e772") + "&try=" + n;
     s.onload = function(){
       var D = window.__D;
       if(D && D.dates && D.dates.length){
@@ -447,9 +452,8 @@ tbody tr:last-child td{border-bottom:0}
     document.head.appendChild(s);
   }
   // 有缓存就立刻画出来（毫秒级），同时后台再取一份存着，下次更快
-  if(!fromCache()){
-    setTimeout(function(){ if(!window.__BOOTED) fromCache(); }, 2500);
-  }
+  setTimeout(function(){ if(!window.__BOOTED) fromCache(); }, 0);
+  setTimeout(function(){ if(!window.__BOOTED) fromCache(); }, 2500);
   setTimeout(function(){ if(!window.__BOOTED) fail(); }, 14000);
   net(0);
 })();
@@ -462,9 +466,11 @@ tbody tr:last-child td{border-bottom:0}
   <div style="max-width:420px;background:#fff;border:1px solid #E7DFCD;border-radius:16px;
     padding:26px 28px;box-shadow:0 18px 50px rgba(22,20,15,.12);text-align:center">
     <div style="font-size:11px;letter-spacing:.22em;color:#A8802F;font-weight:700">LOAD INTERRUPTED</div>
-    <div style="font-size:17px;font-weight:800;margin:8px 0 6px">页面没下载完整</div>
+    <div style="font-size:17px;font-weight:800;margin:8px 0 6px">数据没送达</div>
     <div style="font-size:12.5px;line-height:1.7;color:#5A554B">
-      这个页面是单文件（约 370 KB），网络抖动时可能只收到一半，<br>脚本就断了。点下面按钮重新加载一次即可。
+      已经是第三次重试了。可能是网络断了，也可能是云端的
+      <code style="background:#F5F2EA;padding:1px 5px;border-radius:4px">data.js</code> 还没生成。<br>
+      点下面按钮重来一次；还是不行就过几分钟再开。
     </div>
     <button onclick="location.reload()" style="margin-top:16px;padding:9px 22px;border:0;border-radius:9px;
       background:#16140F;color:#F5F2EA;font:inherit;font-weight:700;cursor:pointer">重新加载</button>
