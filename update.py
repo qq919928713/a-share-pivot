@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Append the latest A-share close into the embedded dataset of index.html.
 
@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 CST = timezone(timedelta(hours=8))
 HERE = os.path.dirname(os.path.abspath(__file__))
-HTML = os.path.join(HERE, "index.html")
+HTML = os.path.join(HERE, "data.js")
 UA = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
@@ -347,7 +347,7 @@ def recompute_ma20(total):
 def load_page():
     with open(HTML, encoding="utf-8") as f:
         html = f.read()
-    marker = "const D = "
+    marker = "window.__D="
     pos = html.index(marker) + len(marker)
     obj, end = json.JSONDecoder().raw_decode(html, pos)
     return html, pos, end, obj
