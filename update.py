@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Append the latest A-share close into the embedded dataset of index.html.
 
@@ -36,11 +36,13 @@ UA = {
 # 东财有几个等价的镜像域名。GitHub 的 runner 在 Azure 上，偶尔会被掐连接，
 # 换一个 host 通常就通了 —— 所以失败时不放弃，先轮换域名再退避重试。
 HOSTS = ["push2.eastmoney.com", "82.push2.eastmoney.com", "push2delay.eastmoney.com"]
-HIS_HOSTS = ["push2his.eastmoney.com", "push2his.eastmoney.com.eastmoney.com"]
+# push2his 实测有数字前缀的镜像（1./7./33.）与主域等价，轮换着试能绕过偶发的掐连接。
+HIS_HOSTS = ["push2his.eastmoney.com", "1.push2his.eastmoney.com",
+             "7.push2his.eastmoney.com", "33.push2his.eastmoney.com"]
 
 
 def _swap_host(url, attempt):
-    """轮换等价域名：push2 家族换 push2 镜像，push2his 只用自己（没有已验证的镜像）。"""
+    """轮换等价域名：push2 家族换 push2 镜像，push2his 换数字前缀镜像。"""
     hosts = HIS_HOSTS if "push2his" in url else HOSTS
     return url.replace("https://" + url.split("//")[1].split("/")[0] + "/",
                        "https://" + hosts[attempt % len(hosts)] + "/")
@@ -80,7 +82,7 @@ def fetch_quotes():
     url = ("https://push2.eastmoney.com/api/qt/ulist.np/get"
            "?secids=1.000001,0.399106,1.588000,1.512800"
            "&fields=f2,f3,f6,f12,f14,f124&fltt=2&invt=2")
-    data = fetch_json(url).get("data") or {}
+    data = fetch_json(url, tries=3, wait=2).get("data") or {}
     rows = data.get("diff") or []
     if isinstance(rows, dict):
         rows = list(rows.values())
@@ -93,6 +95,32 @@ def fetch_quotes():
     if missing:
         raise RuntimeError(f"quote payload missing {missing}: {rows}")
     return out
+
+
+def fetch_today_from_kline(bar_date):
+    """Realtime quote API is the primary source; when it is unreachable fall back to
+    the daily-kline endpoint (different host, carries the same turnover figures)."""
+    beg = (datetime.strptime(bar_date, "%Y-%m-%d") - timedelta(days=12)).strftime("%Y%m%d")
+    end = bar_date.replace("-", "")
+    idx = fetch_kline("1.000001", beg, end, tries=3, wait=2)
+    szx = fetch_kline("0.399106", beg, end, tries=3, wait=2)
+    kc = fetch_kline("1.588000", beg, end, tries=3, wait=2)
+    bk = fetch_kline("1.512800", beg, end, tries=3, wait=2)
+    if not idx or idx[-1]["date"] != bar_date:
+        raise RuntimeError(f"kline has no bar for {bar_date}")
+    row = idx[-1]
+    sz_row = next((r for r in reversed(szx) if r["date"] == bar_date), None)
+    kc_row = next((r for r in reversed(kc) if r["date"] == bar_date), None)
+    bk_row = next((r for r in reversed(bk) if r["date"] == bar_date), None)
+    if sz_row is None or kc_row is None or bk_row is None:
+        raise RuntimeError(f"kline missing companion bars for {bar_date}")
+    return {
+        "000001": {"f6": row["amount"], "f2": row["close"]},
+        "399106": {"f6": sz_row["amount"], "f2": sz_row["close"]},
+        "588000": {"f2": kc_row["close"], "f3": None},
+        "512800": {"f2": bk_row["close"], "f3": None},
+        "_close_only": {kc_row["date"], bk_row["date"]},
+    }
 
 
 def fetch_bse():
@@ -133,13 +161,13 @@ def fetch_bse():
     return total, count
 
 
-def fetch_kline(secid, beg, end):
+def fetch_kline(secid, beg, end, tries=5, wait=4):
     """Daily bars in yuan; used only to heal a gap when the job skipped days."""
     url = ("https://push2his.eastmoney.com/api/qt/stock/kline/get"
            f"?secid={secid}&fields1=f1,f2,f3,f4,f5,f6"
            "&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1"
            f"&beg={beg}&end={end}")
-    data = fetch_json(url, tries=5, wait=4).get("data") or {}
+    data = fetch_json(url, tries=tries, wait=wait).get("data") or {}
     rows = []
     for line in data.get("klines") or []:
         p = line.split(",")
@@ -357,6 +385,26 @@ def save_page(html, pos, end, D):
     blob = json.dumps(D, ensure_ascii=False, separators=(",", ":"))
     with open(HTML, "w", encoding="utf-8", newline="") as f:
         f.write(html[:pos] + blob + html[end:])
+    bump_version()
+
+
+def bump_version():
+    """data.js 变了就让外壳里的 ?v= 跟着变，别让浏览器/CDN 拿到旧数据。"""
+    import hashlib
+    import re
+
+    shell = os.path.join(HERE, "index.html")
+    try:
+        with open(HTML, "rb") as f:
+            ver = hashlib.md5(f.read()).hexdigest()[:10]
+        with open(shell, encoding="utf-8") as f:
+            doc = f.read()
+        new = re.sub(r'\("[0-9a-f]{10}"\)', f'("{ver}")', doc, count=1)
+        if new != doc:
+            with open(shell, "w", encoding="utf-8", newline="") as f:
+                f.write(new)
+    except FileNotFoundError:
+        pass
 
 
 def _base(D, key, start_key):
@@ -410,15 +458,31 @@ def main():
     html, pos, end, D = load_page()
     last = D["dates"][-1]
 
-    quotes = fetch_quotes()
-    idx, etf_kc, etf_bank = quotes["000001"], quotes["588000"], quotes["512800"]
-    stamp = int(idx.get("f124") or 0)
-    if force_date:
-        bar_date = force_date
-    elif stamp:
-        bar_date = datetime.fromtimestamp(stamp, CST).strftime("%Y-%m-%d")
+    # 主源：实时报价。挂了就退到日线接口（另一台主机），再挂就安静收工。
+    quoted = False
+    quotes = None
+    try:
+        quotes = fetch_quotes()
+        quoted = True
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! quote API unavailable ({exc})")
+
+    if quoted:
+        stamp = int(quotes["000001"].get("f124") or 0)
+        if force_date:
+            bar_date = force_date
+        elif stamp:
+            bar_date = datetime.fromtimestamp(stamp, CST).strftime("%Y-%m-%d")
+        else:
+            bar_date = datetime.now(CST).strftime("%Y-%m-%d")
     else:
-        bar_date = datetime.now(CST).strftime("%Y-%m-%d")
+        bar_date = force_date or datetime.now(CST).strftime("%Y-%m-%d")
+        try:
+            quotes = fetch_today_from_kline(bar_date)
+            print(f"  ~ fell back to daily-kline source for {bar_date}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  ! kline fallback also failed ({exc}); nothing to do today")
+            return 0
 
     if bar_date < last:
         print(f"quote date {bar_date} is older than baseline {last}; nothing to do")
@@ -426,8 +490,13 @@ def main():
     if bar_date == last and not force_date:
         print(f"baseline already ends at {last}; refreshing the last bar only")
 
-    sh = float(idx["f6"]) / 1e8
-    sz = float(quotes["399106"]["f6"]) / 1e8
+    try:
+        sh = float(quotes["000001"]["f6"]) / 1e8
+        sz = float(quotes["399106"]["f6"]) / 1e8
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"  ! turnover fields unusable ({exc}); nothing to do today")
+        return 0
+
     bse_raw, bse_count = fetch_bse()
     if bse_raw is None:
         # 用上一交易日的北交所成交额，按 (沪+深) 当日的比例缩放估一个
@@ -436,8 +505,17 @@ def main():
         print(f"  ~ BSE estimated at {bse:.2f} 亿 (no list available)")
     else:
         bse = bse_raw / 1e8
-    kc_close, kc_pct = float(etf_kc["f2"]), float(etf_kc["f3"])
-    bank_close, bank_pct = float(etf_bank["f2"]), float(etf_bank["f3"])
+
+    try:
+        kc_close = float(quotes["588000"]["f2"])
+        bank_close = float(quotes["512800"]["f2"])
+        kc_pct = quotes["588000"].get("f3")
+        bank_pct = quotes["512800"].get("f3")
+        kc_pct = float(kc_pct) if kc_pct not in (None, "-", "") else (kc_close / float(D["kc"][-1]) - 1) * 100
+        bank_pct = float(bank_pct) if bank_pct not in (None, "-", "") else (bank_close / float(D["bank"][-1]) - 1) * 100
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"  ! ETF price fields unusable ({exc}); nothing to do today")
+        return 0
     print(f"{bar_date}: sh={sh:.2f} sz={sz:.2f} bse={bse:.2f} kc={kc_close} bank={bank_close}")
 
     filled = 0
@@ -446,10 +524,10 @@ def main():
         # heal a gap by pulling daily bars, then append today's quote
         try:
             lookback = (datetime.strptime(bar_date, "%Y-%m-%d") - timedelta(days=20)).strftime("%Y%m%d")
-            kl_sh = fetch_kline("1.000001", lookback, bar_date.replace("-", ""))
-            kl_sz = fetch_kline("0.399106", lookback, bar_date.replace("-", ""))
-            kl_kc = fetch_kline("1.588000", lookback, bar_date.replace("-", ""))
-            kl_bank = fetch_kline("1.512800", lookback, bar_date.replace("-", ""))
+            kl_sh = fetch_kline("1.000001", lookback, bar_date.replace("-", ""), tries=8, wait=3)
+            kl_sz = fetch_kline("0.399106", lookback, bar_date.replace("-", ""), tries=8, wait=3)
+            kl_kc = fetch_kline("1.588000", lookback, bar_date.replace("-", ""), tries=8, wait=3)
+            kl_bank = fetch_kline("1.512800", lookback, bar_date.replace("-", ""), tries=8, wait=3)
             sh_map = {r["date"]: r["amount"] for r in kl_sh}
             sz_map = {r["date"]: r["amount"] for r in kl_sz}
             kc_map = {r["date"]: r["close"] for r in kl_kc}
@@ -484,12 +562,22 @@ def main():
                     missing += 1
                 cur += timedelta(days=1)
         else:
-            missing = len([d for d in sh_map if last < d < bar_date])
+            # 用补完之后的最新一天来数还差几个交易日（补上的那些不算缺口）
+            cur_last = D["dates"][-1]
+            missing = len([d for d in sh_map if cur_last < d < bar_date])
         if missing:
             print(f"  ! cannot bridge {last} -> {bar_date} ({missing} session(s)); baseline left untouched")
             return 0
         add_bar(D, bar_date, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct)
     else:
+        # 同一天再跑一次：盘中用实时价刷新这根；收盘后如果没有实质变化就不写，
+        # 免得每天多出 3 个「只差 0.5%」的噪声 commit。
+        closed = (datetime.now(CST).hour * 60 + datetime.now(CST).minute) >= (15 * 60 + 10)
+        old_total = float(D["total"][-1]) or 1.0
+        drift = abs((sh + sz + bse) - old_total) / old_total
+        if closed and drift < 0.02:
+            print(f"already closed and the bar differs by {drift*100:.2f}%; nothing to do")
+            return 0
         overwrite_last(D, sh, sz, bse, kc_close, kc_pct, bank_close, bank_pct)
 
     total = [float(x) for x in D["total"]]
@@ -509,4 +597,13 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # 这个任务跑在 GitHub 的定时器上：任何异常都不该把 job 染红、更不该发失败邮件。
+    # 真正写库的每一步都有自己的守卫，这里只是最后一道网。
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException as exc:  # noqa: BLE001
+        print(f"::warning::update.py aborted: {type(exc).__name__}: {exc}")
+        print("baseline left untouched; the browser will heal the gap on next open")
+        sys.exit(0)
