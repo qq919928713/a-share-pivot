@@ -1,9 +1,13 @@
 name: refresh dashboard data
 
-# 15:20 Beijing time (07:20 UTC), Monday to Friday.
+# 北京时间 15:20 / 16:40 / 20:00，周一到周五。
+# 三个时间点互为备份：只要其中一次成功，当天这根 K 线就写进去了，
+# 单次抖动不会在数据里留下缺口（缺口才是真正难补的东西）。
 on:
   schedule:
     - cron: "20 7 * * 1-5"
+    - cron: "40 8 * * 1-5"
+    - cron: "0 12 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -24,17 +28,29 @@ jobs:
         with:
           python-version: "3.12"
 
+      # 这一步永远不该把 job 变红：update.py 自己吞掉所有异常并 exit 0，
+      # 这里再加一层 continue-on-error，双保险。
       - name: Append today's close
+        id: upd
+        continue-on-error: true
         run: python update.py
 
       - name: Commit if changed
         run: |
-          if git diff --quiet -- index.html; then
-            echo "index.html unchanged, nothing to commit"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "no change, nothing to commit"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add -A
           git commit -m "chore(data): refresh to $(date -u +%F)"
           git push
+
+      - name: Report
+        if: always()
+        run: |
+          echo "updater outcome: ${{ steps.upd.outcome }}"
+          if [ "${{ steps.upd.outcome }}" != "success" ]; then
+            echo "::warning::updater exited non-zero; baseline left untouched, page will self-heal in the browser"
+          fi
