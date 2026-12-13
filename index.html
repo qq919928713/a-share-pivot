@@ -261,6 +261,16 @@ td.det{padding:0!important;background:#FBFAF6}
 .tools{display:flex;align-items:center;gap:8px}.tools .card-s{white-space:nowrap;margin:0}
 .tools select{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid #E0D7C4;background:#fff;color:var(--ink)}
 
+/* ---------- 蓝筹 30 ---------- */
+.blue-rule{margin-top:14px;padding-top:12px;border-top:1px dashed #E4DCCB;font-size:11.5px;color:var(--ink2);line-height:1.75}
+.blue-rule b{color:var(--ink);font-weight:700}
+.blue-rule .bl-meta{display:block;margin-top:6px;color:var(--ink3);font-size:10.5px}
+.blue-rule .bl-meta b{color:var(--gold)}
+.bl-lead{font-size:11.5px;color:var(--ink2)}
+table.bluet .star{display:inline-block;margin-left:6px;font-size:9px;letter-spacing:.5px;color:var(--gold);opacity:.85;vertical-align:2px}
+table.bluet tbody tr.clk{cursor:pointer}
+table.bluet tbody tr.clk:hover{background:#FBF8F1}
+
 /* 左右两条戒律：贴着视口边缘，半透明，不压正文 */
 .rail{position:fixed;top:50%;transform:translateY(-50%);z-index:0;pointer-events:none;user-select:none;
   writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.62em;
@@ -468,7 +478,7 @@ tbody tr:last-child td{border-bottom:0}
   }
   function net(n){
     var s = document.createElement("script");
-    s.src = "data.js?v=" + ("f470cbd641") + "&try=" + n;
+    s.src = "data.js?v=" + ("ba878238fa") + "&try=" + n;
     s.onload = function(){
       var D = window.__D;
       if(D && D.dates && D.dates.length){
@@ -530,6 +540,7 @@ tbody tr:last-child td{border-bottom:0}
     <button class="tab on" data-tab="flow">成交额 · 拐点</button>
     <button class="tab" data-tab="div">红利 · 银行</button>
     <button class="tab" data-tab="etf">21 行业 ETF · 温度</button>
+    <button class="tab" data-tab="blue">蓝筹 30 · 好人好股</button>
     <button class="tab" data-tab="law">大霄法则 · 至高准则</button>
   </nav>
 
@@ -728,6 +739,41 @@ tbody tr:last-child td{border-bottom:0}
       </div>
       <div class="mf" id="mfNow">正在计算本月定投份数…</div>
       <div id="bankBody"><div class="loading">正在拉取 10 家银行的日线…</div></div>
+    </section>
+  </div>
+
+  <div class="view" id="viewBlue" hidden>
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-hd">
+        <div>
+          <div class="card-t">蓝筹 30 · 好人好股</div>
+          <div class="card-s">按温度从低到高排 · 温度 = 0.5×价格分位 + 0.3×情绪 + 0.2×资金 · 越冷越靠前</div>
+        </div>
+        <div class="card-s" id="blueStamp">—</div>
+      </div>
+      <div class="tmap">
+        <div class="tmap-hd">
+          <div>
+            <div class="tmap-lab">蓝筹池平均温度</div>
+            <div class="tmap-big"><span class="v num" id="blueAvg">—</span><span class="u">/ 100</span></div>
+          </div>
+          <div class="zsum" id="blueZsum"></div>
+        </div>
+        <div class="axis" id="blueAxis"></div>
+      </div>
+      <div class="blue-rule" id="blueRule"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <div>
+          <div class="card-t">榜单明细 · 按温度升序</div>
+          <div class="card-s">点任意一行展开：近 120 日 K 线与量能拐点 · 好公司分 = 便宜 35 + 稳健 30 + 社会价值 20 + 趋势 15</div>
+        </div>
+      </div>
+      <div class="etf-tools" id="blueTools"></div>
+      <div id="blueBody"><div class="loading">正在拉取 30 只蓝筹的日线…</div></div>
+      <div class="tnote" id="blueNote"></div>
     </section>
   </div>
 
@@ -1780,6 +1826,244 @@ async function pullEtfLive(){
   } catch(e){}
 }
 
+/* ---------------- 蓝筹 30 · 好人好股 ---------------- */
+/* 这不是「涨得最好的 30 只」，是「先过法则、再按温度从冷到热排」的 30 只。
+   第 4 列是社会价值分（0~5），按"对人类生存条件的改善程度"打：
+   5 = 直接改善（清洁能源 / 高端医疗 / 公共安全）
+   4 = 国家基础设施与产业升级（能源保供 / 基建装备 / 资源安全）
+   3 = 金融与流通基础设施（同质化较强，但不可缺）
+   2 = 可选消费（好生意，社会价值弱） */
+const BLUE = [
+  ["600900","长江电力","公用事业",5],
+  ["600406","国电南瑞","电力设备",5],
+  ["300750","宁德时代","电力设备",5],
+  ["002594","比亚迪","汽车",5],
+  ["300760","迈瑞医疗","医疗器械",5],
+  ["600276","恒瑞医药","医药生物",5],
+  ["601088","中国神华","煤炭",4],
+  ["601857","中国石油","石油石化",4],
+  ["600028","中国石化","石油石化",4],
+  ["601668","中国建筑","建筑装饰",4],
+  ["600031","三一重工","机械设备",4],
+  ["601899","紫金矿业","有色金属",4],
+  ["002415","海康威视","电子",4],
+  ["600036","招商银行","银行",3],
+  ["601398","工商银行","银行",3],
+  ["601288","农业银行","银行",3],
+  ["601988","中国银行","银行",3],
+  ["601166","兴业银行","银行",3],
+  ["601318","中国平安","保险",3],
+  ["600030","中信证券","证券",3],
+  ["600887","伊利股份","食品饮料",3],
+  ["000333","美的集团","家用电器",3],
+  ["600690","海尔智家","家用电器",3],
+  ["000651","格力电器","家用电器",3],
+  ["600585","海螺水泥","建筑材料",3],
+  ["600519","贵州茅台","食品饮料",2],
+  ["000858","五粮液","食品饮料",2],
+  ["000568","泸州老窖","食品饮料",2],
+  ["603288","海天味业","食品饮料",2],
+  ["600436","片仔癀","医药生物",2]
+];
+/* 备选池：季度复核时用同一套规则补位 */
+const BLUE_BENCH = [
+  ["600309","万华化学","基础化工",4],
+  ["601012","隆基绿能","电力设备",5],
+  ["600438","通威股份","电力设备",4],
+  ["601601","中国太保","保险",3],
+  ["603259","药明康德","医药生物",4],
+  ["002304","洋河股份","食品饮料",2]
+];
+const BLUE_BUILD = "2026-12-13";
+const BLUE_NEXT  = "2027-01-05";
+const B = {loaded:false, busy:false, rows:[], open:null, err:null, sort:"T"};
+
+function blueStat(raw){
+  const r = etfCalc(raw);                       // 复用 ETF 的 V/S/M/T 计算
+  const cl = r.cl, n = cl.length, c = cl.map(x => x.c);
+  const avg = k => { const s = c.slice(-Math.min(k,n)); return s.reduce((a,b)=>a+b,0)/s.length; };
+  r.ma60 = avg(60); r.ma120 = avg(120); r.ma250 = avg(250);
+
+  const rets = [];
+  for(let i = Math.max(1, n-61); i < n; i++) rets.push(c[i]/c[i-1] - 1);
+  r.vol = stdev(rets) * Math.sqrt(252);         // 近 60 日年化波动
+
+  let pk = c[Math.max(0, n-250)], dd = 0;
+  for(let i = Math.max(0, n-250); i < n; i++){
+    if(c[i] > pk) pk = c[i];
+    dd = Math.max(dd, 1 - c[i]/pk);
+  }
+  r.dd = dd;                                    // 近 250 日最大回撤
+
+  /* 好公司分：不算「涨得好」，只算「贵不贵 + 稳不稳 + 正不正向 + 趋势健康否」 */
+  const volS = clamp01((0.55 - r.vol) / 0.40);
+  const ddS  = clamp01((0.55 - r.dd)  / 0.45);
+  const cheap = clamp01((100 - r.T) / 100);
+  let trend = 0;
+  if(r.px > r.ma250) trend += 1/3;
+  if(r.px > r.ma120) trend += 1/3;
+  if(r.y1 > 0)       trend += 1/3;
+  r.score = cheap*35 + (0.6*volS + 0.4*ddS)*30 + clamp01(r.social/5)*20 + trend*15;
+  r.mp = monthPrice(r);
+  r.la = lawAction(r);
+  return r;
+}
+
+async function ensureBlue(force){
+  if(B.busy) return;
+  if(B.loaded && !force){ renderBlueView(); return; }
+  B.busy = true;
+  const box = $("blueBody");
+  if(box) box.innerHTML = `<div class="loading">正在拉取 30 只蓝筹的日线… <b id="blueProg">0/30</b></div>`;
+  const base = D.dates[D.dates.length-1];
+  const cache = lsGet("dsh_blue_v1");
+  if(!force && cache && cache.base === base && Date.now() - cache.ts < 20*3600e3
+     && cache.rows && cache.rows.length === BLUE.length){
+    B.rows = cache.rows.map(blueStat);
+    B.loaded = true; B.busy = false; renderBlueView(); return;
+  }
+  const out = [], queue = BLUE.slice();
+  let done = 0;
+  const worker = async () => {
+    while(queue.length){
+      const [code, name, ind, social] = queue.shift();
+      try {
+        const cl = await fetchBars(code, 300);
+        if(cl.length >= 250) out.push({code, name, ind, social, cl});
+      } catch(e){}
+      done++;
+      const p = $("blueProg"); if(p) p.textContent = done + "/30";
+      await new Promise(r => setTimeout(r, 120));
+    }
+  };
+  await worker();
+  B.busy = false;
+  if(out.length < 20){
+    B.err = "行情接口暂时不可用";
+    if(box) box.innerHTML = `<div class="loading">行情接口暂时不可用，稍后再试（<a href="javascript:location.reload()">重载</a>）</div>`;
+    return;
+  }
+  B.err = null;
+  lsSet("dsh_blue_v1", {ts:Date.now(), base, rows: out});
+  B.rows = out.map(blueStat);
+  B.loaded = true;
+  renderBlueView();
+}
+
+function renderBlueView(){
+  if(!B.rows.length) return;
+  const rows = B.rows;
+  const avg = rows.reduce((s,r) => s + r.T, 0) / rows.length;
+  $("blueAvg").textContent = avg.toFixed(0);
+  $("blueStamp").textContent = `基于 ${D.dates[D.dates.length-1]} 收盘 · ${rows.length} 只`;
+
+  $("blueZsum").innerHTML = ETF_ZONES.map(z => {
+    const n = rows.filter(r => r.z.k === z.k).length;
+    return `<div class="zs"><div class="n z-${z.k}">${n}</div><div class="k">${z.name}</div></div>`;
+  }).join("");
+
+  let axis = `<div class="axis-band">
+    <i style="width:25%;background:linear-gradient(90deg,#2B6E5C,#4F8A73)"></i>
+    <i style="width:20%;background:#A8C3B4"></i>
+    <i style="width:20%;background:#E2D7C1"></i>
+    <i style="width:35%;background:linear-gradient(90deg,#E0A79E,#B23A2E)"></i>
+  </div>`;
+  [0,25,45,65,100].forEach(v => axis += `<div class="axis-tick" style="left:${v}%">${v}</div>`);
+  [["钻石底",12.5],["婴儿底",35],["合理区",55],["地球顶",82]].forEach(([t,p]) =>
+    axis += `<div class="axis-zone" style="left:${p}%">${t}</div>`);
+  axis += rows.map(r => `<div class="pin" style="left:${Math.min(99.2,Math.max(0.8,r.T))}%;background:${r.z.color}"
+      title="${r.name} · 温度 ${r.T.toFixed(1)}（${r.z.name}）"></div>`).join("");
+  $("blueAxis").innerHTML = axis;
+
+  $("blueRule").innerHTML = `<div><b>怎么选出来的</b>
+    <span>先过五条硬规则（上市 ≥5 年 · 日均额 ≥1 亿 · 连续分红 · 非 ST 非黑五类 · 行业前两名），
+    再按「好公司分」定去留：<b>便宜 35</b>（温度越低分越高）+ <b>稳健 30</b>（波动与回撤）+
+    <b>社会价值 20</b>（对人类生存条件的改善）+ <b>趋势 15</b>（站上 120/250 日线）。
+    每季度首个交易周复核，跌出规则的与备选池里同行业温度最低者互换。</span></div>
+    <div class="bl-meta">本期 <b>${BLUE_BUILD}</b> · 下次复核 <b>${BLUE_NEXT}</b> · 备选池 ${BLUE_BENCH.length} 只：${BLUE_BENCH.map(b=>b[1]).join("、")}</div>`;
+
+  $("blueTools").innerHTML = `<span class="bl-lead">按温度从低到高 —— 越靠前越冷，是买点的位置，不是荣誉榜</span>
+    <span class="sp"></span>
+    <select class="sel" id="blueSort">
+      <option value="T">按温度（低→高）</option>
+      <option value="score">按好公司分</option>
+      <option value="cur">按今日涨跌</option>
+      <option value="dd">按回撤（小→大）</option>
+    </select>`;
+  $("blueSort").value = B.sort;
+
+  let list = rows.slice();
+  if(B.sort === "T") list.sort((a,b) => a.T - b.T);
+  else if(B.sort === "score") list.sort((a,b) => b.score - a.score);
+  else if(B.sort === "cur") list.sort((a,b) => (b.cur||0) - (a.cur||0));
+  else if(B.sort === "dd") list.sort((a,b) => a.dd - b.dd);
+
+  const sg = x => (x>0?"+":"") + x.toFixed(1) + "%";
+  const cls = x => x > 0 ? "up-t" : x < 0 ? "dn-t" : "mut";
+  let html = `<table class="etft bluet"><thead><tr>
+    <th>#</th><th style="text-align:left">名称 · 行业</th><th>最新价</th><th>当日</th>
+    <th>温度</th><th>区间</th><th>好公司分</th><th>本月好价 买 / 卖</th>
+    <th style="text-align:left">操作</th></tr></thead><tbody>`;
+  list.forEach((r,i) => {
+    const lc = r.la.k === "buy" ? "var(--green)" : r.la.k === "buy-weak" ? "#5C8E76"
+             : r.la.k === "wait" ? "var(--gold)" : "var(--red)";
+    html += `<tr class="clk" data-c="${r.code}">
+      <td class="num mut">${i+1}</td>
+      <td class="lft"><div class="en">${r.name}<span class="star">${"★".repeat(r.social)}</span></div>
+        <div class="ec">${r.code} · ${r.ind}</div></td>
+      <td class="num">${r.px.toFixed(2)}</td>
+      <td class="num ${cls(r.cur||0)}">${r.cur==null?"—":sg(r.cur)}</td>
+      <td><div class="tcell"><div class="tbar"><i style="width:${Math.max(2,r.T)}%;background:${r.z.color}"></i></div>
+        <span class="tval">${r.T.toFixed(0)}</span></div></td>
+      <td><span class="zchip ${r.z.k}">${r.z.name}</span></td>
+      <td class="num"><b>${r.score.toFixed(0)}</b></td>
+      <td class="num"><span class="ord2">${r.mp.buy.toFixed(2)}</span><span class="ord2 sell">${r.mp.sell.toFixed(2)}</span></td>
+      <td class="lft" style="font-size:11.5px;color:${lc}">${r.la.a}</td>
+    </tr>`;
+    if(B.open === r.code){
+      const cl = r.cl.slice(-120);
+      const piv = detectPivots(cl.map(x=>x.d), cl.map(x=>x.c), 0.10);
+      const cheapP = clamp01((100-r.T)/100)*35;
+      const steadyP = (0.6*clamp01((0.55-r.vol)/0.40) + 0.4*clamp01((0.55-r.dd)/0.45))*30;
+      const socP = clamp01(r.social/5)*20;
+      const trP = (r.px>r.ma250?5:0)+(r.px>r.ma120?5:0)+(r.y1>0?5:0);
+      html += `<tr class="det"><td colspan="9"><div class="det-in">
+        <div class="det-hd"><b>${r.name}</b> ${r.code} · 近 120 个交易日
+          <span>波动 ${(r.vol*100).toFixed(0)}% · 最大回撤 ${(r.dd*100).toFixed(0)}% · 120 日线 ${r.ma120.toFixed(2)} · 250 日线 ${r.ma250.toFixed(2)}</span></div>
+        ${klineSvg(cl, piv, 1180, 262)}
+        <div class="det-note">好公司分 ${r.score.toFixed(0)} = 便宜 ${cheapP.toFixed(0)} + 稳健 ${steadyP.toFixed(0)} + 社会 ${socP.toFixed(0)} + 趋势 ${trP.toFixed(0)}　｜　法则判定：${r.la.why}</div>
+      </div></td></tr>`;
+    }
+  });
+  html += `</tbody></table>`;
+  $("blueBody").innerHTML = html;
+  $("blueBody").querySelectorAll("tr.clk").forEach(tr => tr.onclick = () => {
+    B.open = B.open === tr.dataset.c ? null : tr.dataset.c;
+    renderBlueView();
+  });
+  $("blueSort").onchange = ev => { B.sort = ev.target.value; renderBlueView(); };
+  $("blueNote").innerHTML = `★ = 社会价值分（5 直接改善人类生存条件 / 4 国家基础设施与产业升级 / 3 金融与流通 / 2 可选消费）。
+    好公司分只衡量「便宜、稳、正向、趋势」，不代表短期涨幅预期；本页按温度升序，冷门在上有意为之。`;
+}
+
+async function pullBlueLive(){
+  if(!B.loaded || !marketOpen(nowCST())) return;
+  const ids = BLUE.map(b => etfSec(b[0])).join(",");
+  const u = `https://push2.eastmoney.com/api/qt/ulist.np/get?secids=${ids}&fields=f2,f3,f12&fltt=2&invt=2`;
+  try {
+    const j = await (await fetch(u, {cache:"no-store"})).json();
+    let diff = j && j.data && j.data.diff;
+    diff = Array.isArray(diff) ? diff : Object.values(diff || {});
+    const m = {}; diff.forEach(d => m[String(d.f12)] = d);
+    let hit = 0;
+    B.rows.forEach(r => {
+      const d = m[r.code];
+      if(d && typeof d.f2 === "number"){ r.px = d.f2; r.cur = d.f3; hit++; }
+    });
+    if(hit) renderBlueView();
+  } catch(e){}
+}
+
 /* ---------------- 红利 · 银行（蓝筹专页） ---------------- */
 const DIVS = [
   ["560700","央企红利50","央企红利50ETF"],
@@ -2355,13 +2639,14 @@ document.addEventListener("click", e => {
 });
 
 function switchTab(t){
-  ["flow","div","etf","law"].forEach(k => {
+  ["flow","div","etf","blue","law"].forEach(k => {
     const v = $("view" + k.charAt(0).toUpperCase() + k.slice(1));
     if(v) v.hidden = (k !== t);
   });
   [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   if(t === "div") ensureDiv(false);
   if(t === "etf") ensureEtf(false);
+  if(t === "blue") ensureBlue(false);
   if(t === "law"){ renderLaw(); renderLawCheck(); if(!E.loaded && !E.busy) ensureEtf(false); }
   S.tab = t;
 }
