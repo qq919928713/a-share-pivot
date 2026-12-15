@@ -478,7 +478,7 @@ tbody tr:last-child td{border-bottom:0}
   }
   function net(n){
     var s = document.createElement("script");
-    s.src = "data.js?v=" + ("644c3a0032") + "&try=" + n;
+    s.src = "data.js?v=" + ("ba878238fa") + "&try=" + n;
     s.onload = function(){
       var D = window.__D;
       if(D && D.dates && D.dates.length){
@@ -1878,6 +1878,30 @@ const BLUE_BUILD = "2026-12-13";
 const BLUE_NEXT  = "2027-01-05";
 const B = {loaded:false, busy:false, rows:[], open:null, err:null, sort:"T"};
 
+/* TTM 每股分红：东财分红表，取「除权除息日落在最近 365 天内」的每股派息（税前）之和。
+   一次批量查 30 只（filter 用 in），失败重试 3 次；拿不到就返回空表，页面上股息率显示 — 不编数。 */
+async function fetchDivMap(codes){
+  const f = `(SECURITY_CODE in ("${codes.join('","')}"))`;
+  const u = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_SHAREBONUS_DET`
+    + `&columns=SECURITY_CODE,EX_DIVIDEND_DATE,PRETAX_BONUS_RMB&filter=${encodeURIComponent(f)}`
+    + `&pageNumber=1&pageSize=500&sortColumns=EX_DIVIDEND_DATE&sortTypes=-1&source=WEB&client=WEB`;
+  for(let attempt = 0; attempt < 3; attempt++){
+    try {
+      const j = await (await fetch(u, {cache:"no-store"})).json();
+      const rows = (j && j.result && j.result.data) || [];
+      const now = Date.now(), cut = now - 365*864e5, m = {};
+      rows.forEach(x => {
+        const t = Date.parse(String(x.EX_DIVIDEND_DATE).slice(0,10));
+        if(!(t <= now && t >= cut)) return;
+        const c = x.SECURITY_CODE;
+        m[c] = (m[c] || 0) + (Number(x.PRETAX_BONUS_RMB) || 0) / 10;   // 每 10 股派 → 每股
+      });
+      return m;
+    } catch(e){ await new Promise(r => setTimeout(r, 400*(attempt+1))); }
+  }
+  return {};
+}
+
 function blueStat(raw){
   const r = etfCalc(raw);                       // 复用 ETF 的 V/S/M/T 计算
   const cl = r.cl, n = cl.length, c = cl.map(x => x.c);
@@ -1895,15 +1919,20 @@ function blueStat(raw){
   }
   r.dd = dd;                                    // 近 250 日最大回撤
 
-  /* 好公司分：不算「涨得好」，只算「贵不贵 + 稳不稳 + 正不正向 + 趋势健康否」 */
+  r.dps = raw.dps || 0;
+  r.yield = r.dps > 0 ? r.dps / r.px * 100 : null;   // 股息率（%）
+
+  /* 好公司分：不算「涨得好」，只算「贵不贵 + 分红厚不厚 + 稳不稳 + 正不正向 + 趋势健康否」 */
   const volS = clamp01((0.55 - r.vol) / 0.40);
   const ddS  = clamp01((0.55 - r.dd)  / 0.45);
   const cheap = clamp01((100 - r.T) / 100);
+  const yldS  = r.yield == null ? 0 : clamp01((r.yield - 2) / 4);   // 2% 起算，6% 封顶
   let trend = 0;
   if(r.px > r.ma250) trend += 1/3;
   if(r.px > r.ma120) trend += 1/3;
   if(r.y1 > 0)       trend += 1/3;
-  r.score = cheap*35 + (0.6*volS + 0.4*ddS)*30 + clamp01(r.social/5)*20 + trend*15;
+  r.yldS = yldS;
+  r.score = yldS*20 + cheap*15 + (0.6*volS + 0.4*ddS)*30 + clamp01(r.social/5)*15 + trend*20;
   r.mp = monthPrice(r);
   r.la = lawAction(r);
   return r;
@@ -1916,7 +1945,7 @@ async function ensureBlue(force){
   const box = $("blueBody");
   if(box) box.innerHTML = `<div class="loading">正在拉取 30 只蓝筹的日线… <b id="blueProg">0/30</b></div>`;
   const base = D.dates[D.dates.length-1];
-  const cache = lsGet("dsh_blue_v1");
+  const cache = lsGet("dsh_blue_v2");
   if(!force && cache && cache.base === base && Date.now() - cache.ts < 20*3600e3
      && cache.rows && cache.rows.length === BLUE.length){
     B.rows = cache.rows.map(blueStat);
@@ -1929,7 +1958,7 @@ async function ensureBlue(force){
       const [code, name, ind, social] = queue.shift();
       try {
         const cl = await fetchBars(code, 300);
-        if(cl.length >= 250) out.push({code, name, ind, social, cl});
+        if(cl.length >= 250) out.push({code, name, ind, social, cl, dps:0});
       } catch(e){}
       done++;
       const p = $("blueProg"); if(p) p.textContent = done + "/30";
@@ -1937,6 +1966,10 @@ async function ensureBlue(force){
     }
   };
   await worker();
+  /* 分红：一次批量查 30 只，失败不阻断行情 */
+  let divMap = {};
+  try { divMap = await fetchDivMap(BLUE.map(b => b[0])); } catch(e){}
+  out.forEach(o => { o.dps = divMap[o.code] || 0; });
   B.busy = false;
   if(out.length < 20){
     B.err = "行情接口暂时不可用";
@@ -1944,7 +1977,7 @@ async function ensureBlue(force){
     return;
   }
   B.err = null;
-  lsSet("dsh_blue_v1", {ts:Date.now(), base, rows: out});
+  lsSet("dsh_blue_v2", {ts:Date.now(), base, rows: out});
   B.rows = out.map(blueStat);
   B.loaded = true;
   renderBlueView();
@@ -1977,8 +2010,9 @@ function renderBlueView(){
 
   $("blueRule").innerHTML = `<div><b>怎么选出来的</b>
     <span>先过五条硬规则（上市 ≥5 年 · 日均额 ≥1 亿 · 连续分红 · 非 ST 非黑五类 · 行业前两名），
-    再按「好公司分」定去留：<b>便宜 35</b>（温度越低分越高）+ <b>稳健 30</b>（波动与回撤）+
-    <b>社会价值 20</b>（对人类生存条件的改善）+ <b>趋势 15</b>（站上 120/250 日线）。
+    再按「好公司分」定去留：<b>股息率 20</b>（近 12 个月已实施分红 ÷ 现价，2% 起算、6% 封顶）+
+    <b>便宜 15</b>（温度越低分越高）+ <b>稳健 30</b>（波动与回撤）+ <b>趋势 20</b>（站上 120/250 日线）+
+    <b>社会价值 15</b>（对人类生存条件的改善）。
     每季度首个交易周复核，跌出规则的与备选池里同行业温度最低者互换。</span></div>
     <div class="bl-meta">本期 <b>${BLUE_BUILD}</b> · 下次复核 <b>${BLUE_NEXT}</b> · 备选池 ${BLUE_BENCH.length} 只：${BLUE_BENCH.map(b=>b[1]).join("、")}</div>`;
 
@@ -1987,6 +2021,7 @@ function renderBlueView(){
     <select class="sel" id="blueSort">
       <option value="T">按温度（低→高）</option>
       <option value="score">按好公司分</option>
+      <option value="yield">按股息率（高→低）</option>
       <option value="cur">按今日涨跌</option>
       <option value="dd">按回撤（小→大）</option>
     </select>`;
@@ -1995,6 +2030,7 @@ function renderBlueView(){
   let list = rows.slice();
   if(B.sort === "T") list.sort((a,b) => a.T - b.T);
   else if(B.sort === "score") list.sort((a,b) => b.score - a.score);
+  else if(B.sort === "yield") list.sort((a,b) => (b.yield||0) - (a.yield||0));
   else if(B.sort === "cur") list.sort((a,b) => (b.cur||0) - (a.cur||0));
   else if(B.sort === "dd") list.sort((a,b) => a.dd - b.dd);
 
@@ -2002,7 +2038,7 @@ function renderBlueView(){
   const cls = x => x > 0 ? "up-t" : x < 0 ? "dn-t" : "mut";
   let html = `<table class="etft bluet"><thead><tr>
     <th>#</th><th style="text-align:left">名称 · 行业</th><th>最新价</th><th>当日</th>
-    <th>温度</th><th>区间</th><th>好公司分</th><th>本月好价 买 / 卖</th>
+    <th>股息率</th><th>温度</th><th>区间</th><th>好公司分</th><th>本月好价 买 / 卖</th>
     <th style="text-align:left">操作</th></tr></thead><tbody>`;
   list.forEach((r,i) => {
     const lc = r.la.k === "buy" ? "var(--green)" : r.la.k === "buy-weak" ? "#5C8E76"
@@ -2013,6 +2049,7 @@ function renderBlueView(){
         <div class="ec">${r.code} · ${r.ind}</div></td>
       <td class="num">${r.px.toFixed(2)}</td>
       <td class="num ${cls(r.cur||0)}">${r.cur==null?"—":sg(r.cur)}</td>
+      <td class="num">${r.yield==null?"—":r.yield.toFixed(2)+"%"}</td>
       <td><div class="tcell"><div class="tbar"><i style="width:${Math.max(2,r.T)}%;background:${r.z.color}"></i></div>
         <span class="tval">${r.T.toFixed(0)}</span></div></td>
       <td><span class="zchip ${r.z.k}">${r.z.name}</span></td>
@@ -2023,15 +2060,17 @@ function renderBlueView(){
     if(B.open === r.code){
       const cl = r.cl.slice(-120);
       const piv = detectPivots(cl.map(x=>x.d), cl.map(x=>x.c), 0.10);
-      const cheapP = clamp01((100-r.T)/100)*35;
       const steadyP = (0.6*clamp01((0.55-r.vol)/0.40) + 0.4*clamp01((0.55-r.dd)/0.45))*30;
-      const socP = clamp01(r.social/5)*20;
+      const yldP = (r.yldS||0)*20;
+      const cheapP2 = clamp01((100-r.T)/100)*15;
+      const socP = clamp01(r.social/5)*15;
       const trP = (r.px>r.ma250?5:0)+(r.px>r.ma120?5:0)+(r.y1>0?5:0);
-      html += `<tr class="det"><td colspan="9"><div class="det-in">
+      const trP2 = trP * 20 / 15;  // 三个条件平均分 20 分：每满足一条 +6.67
+      html += `<tr class="det"><td colspan="10"><div class="det-in">
         <div class="det-hd"><b>${r.name}</b> ${r.code} · 近 120 个交易日
           <span>波动 ${(r.vol*100).toFixed(0)}% · 最大回撤 ${(r.dd*100).toFixed(0)}% · 120 日线 ${r.ma120.toFixed(2)} · 250 日线 ${r.ma250.toFixed(2)}</span></div>
         ${klineSvg(cl, piv, 1180, 262)}
-        <div class="det-note">好公司分 ${r.score.toFixed(0)} = 便宜 ${cheapP.toFixed(0)} + 稳健 ${steadyP.toFixed(0)} + 社会 ${socP.toFixed(0)} + 趋势 ${trP.toFixed(0)}　｜　法则判定：${r.la.why}</div>
+        <div class="det-note">好公司分 ${r.score.toFixed(0)} = 股息率 ${yldP.toFixed(0)} + 便宜 ${cheapP2.toFixed(0)} + 稳健 ${steadyP.toFixed(0)} + 趋势 ${trP2.toFixed(0)} + 社会 ${socP.toFixed(0)}　｜　近 12 个月每股分红 ${r.dps?r.dps.toFixed(2)+" 元":"—"}　｜　法则判定：${r.la.why}</div>
       </div></td></tr>`;
     }
   });
@@ -2043,7 +2082,8 @@ function renderBlueView(){
   });
   $("blueSort").onchange = ev => { B.sort = ev.target.value; renderBlueView(); };
   $("blueNote").innerHTML = `★ = 社会价值分（5 直接改善人类生存条件 / 4 国家基础设施与产业升级 / 3 金融与流通 / 2 可选消费）。
-    好公司分只衡量「便宜、稳、正向、趋势」，不代表短期涨幅预期；本页按温度升序，冷门在上有意为之。`;
+    股息率 = 最近 365 个自然日内已实施分红（税前）/ 现价；分红数据来自东方财富分红表，拿不到时显示 —。
+    好公司分只衡量「分红、便宜、稳、趋势、正向」，不代表短期涨幅预期；本页按温度升序，冷门在上有意为之。`;
 }
 
 async function pullBlueLive(){
